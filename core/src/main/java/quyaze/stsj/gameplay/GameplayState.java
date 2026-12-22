@@ -1,103 +1,62 @@
 package quyaze.stsj.gameplay;
 
-import quyaze.stsj.core.template.ScreenContext;
-import quyaze.stsj.core.utility.Event;
-import quyaze.stsj.screens.GameplayScreen;
+import quyaze.stsj.core.essential.Event;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.worlds.GameplayWorld;
 
-/**
- * A subsystem to {@link GameplayScreen}.
- * <p></p>
- * Tracks any data or states, acting as a kind of game state
- * object.
-*/
-public class GameplayState extends ScreenContext<GameplayScreen>
+public class GameplayState extends Service<GameplayWorld>
 {
     /*  Fields  */
     private boolean paused = true;
-    public int score;
-    public int lives;
-    private State state;
+    public int score, lives;
+    private Phase phase = Phase.IDLE;
     
-    public Event<Boolean> onPausedStateChanged;
-    public Event<State> onGameStateChanged;
+    public Event<Boolean> eventNewPauseState = new Event<>();
+    public Event<Phase> eventNewPhase        = new Event<>();
     
     
     /*  Constructor  */
-    public GameplayState()
+    
+    public GameplayState() {}
+    
+    
+    @Override
+    public void create()
     {
-        onPausedStateChanged = new Event<>(Boolean.class);
-        onGameStateChanged = new Event<>(State.class);
-        reset();
+        GameplayWorld world = getWorld();
+        
+        world.subscribe(eventNewPauseState);
+        world.subscribe(eventNewPhase);
     }
     
     
-    /*  Create  */
-    @Override public void create() {}
-    
-    
-    /**
-     * @return Game {@link State}
-    */
-    public State getState()
+    public Phase getPhase()
     {
-        return state;
+        return phase;
     }
     
     
-    /**
-     * TODO
-     * @param state
-     * @return
-     */
-    public boolean isState(State state)
-    {
-        return this.state == state;
-    }
-    
-    
-    /** Set the game state, which is controlled. */
-    public void setState(State state)
-    {
-        /*  Intermission can only change into Round
-            Round can only change into GameOver
-            Cannot set state if GameOver
-      */
-        switch (this.state) {
-            case INTERMISSION: if (state != State.ROUND) return;
-            case ROUND: if (state != State.GAME_OVER) return;
-            default: break;
-        }
-        onGameStateChanged.fire(state);
-        this.state = state;
-    }
-    
-    
-    /**
-     * @return Paused state
-    */
     public boolean isPaused()
     {
         return paused;
     }
     
     
-    /**
-     * Set the game paused.
-     * @return Was able to change the pause state (current state was not already the desired state)
-    */
+    public boolean isPhase(Phase phase)
+    {
+        return phase == this.phase;
+    }
+    
+    
     public boolean setGamePaused(boolean paused)
     {
-        if (this.paused == paused) return false;
-        onPausedStateChanged.fire(paused);
+        if (paused == this.paused) return false;
         this.paused = paused;
+        eventNewPauseState.fire(this.paused);
         return true;
     }
     
     
-    /**
-     * Toggle the paused state.
-     * @return New paused state
-    */
     public boolean toggleGamePaused()
     {
         setGamePaused(!paused);
@@ -105,25 +64,40 @@ public class GameplayState extends ScreenContext<GameplayScreen>
     }
     
     
-    /*  Reset game data.  */
-    public void reset()
+    public boolean setPhase(Phase phase)
     {
-        state = State.INTERMISSION;
+        /*  Idle can only change into Round
+            Round can only change into GameOver
+            Cannot set state if GameOver
+        */     
+        switch (this.phase)
+        {
+            case IDLE: {
+                if (phase != Phase.ROUND) return false;
+                break;
+            }
+            case ROUND: {
+                if (phase != Phase.GAME_OVER) return false;
+                break;
+            }
+            default: return false;
+        }
+        this.phase = phase;
+        eventNewPhase.fire(phase);
+        return true;
+    }
+    
+    
+    public void newGame()
+    {
+        phase = Phase.IDLE;
         score = 0;
         lives = 3;
     }
     
     
-    /** On {@link GameplayScreen#hide()}. */
-    public void hide()
+    public static enum Phase
     {
-        reset();
-    }
-    
-    
-    /** Game State. */
-    static public enum State
-    {
-        INTERMISSION, ROUND, GAME_OVER
+        IDLE, ROUND, GAME_OVER
     }
 }

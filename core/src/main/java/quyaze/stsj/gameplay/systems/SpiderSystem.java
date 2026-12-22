@@ -1,50 +1,90 @@
 package quyaze.stsj.gameplay.systems;
 
+import com.badlogic.gdx.math.MathUtils;
+
 import quyaze.stsj.core.architecture.Avatar;
 import quyaze.stsj.core.architecture.Mobility;
 import quyaze.stsj.core.architecture.Spider;
-import quyaze.stsj.core.template.EWSystem;
-import quyaze.stsj.core.template.WorldContext;
-import quyaze.stsj.gameplay.GameplayWorld;
+import quyaze.stsj.core.essential.WorldTimer;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.System;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayCore;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
-/** System that enables {@link Spider} action. */
-public class SpiderSystem extends WorldContext<GameplayWorld> implements EWSystem
+public class SpiderSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
-    private GameplayWorld world;
+    private boolean allowActiveWebs;
+    private int spiderNo;
+    
+    final private static float CHANCE = 8 * 1 / 60f;
     
     
-    /*  Create  */
-    @Override
-    public void create()
+    /*  Constructor  */
+    
+    public SpiderSystem() {}
+    
+    
+    @Override public void create()
     {
-        world = getWorld();
+        getWorld().getGState().eventNewPhase.connect(
+            phase -> {
+                switch (phase)
+                {
+                    case ROUND: {
+                        allowActiveWebs = true;
+                        break;
+                    }
+                    case GAME_OVER: {
+                        allowActiveWebs = false;
+                        break;
+                    }
+                    default: break;
+                }
+            }
+        );
     }
     
     
-    /*  Iterate  */
     @Override
-    public void iterate(int entity)
+    public void process(Entity entity)
     {
-        Avatar avatar = world.avatarDatastore.get(entity);
-        Mobility mobility = world.mobilityDatastore.get(entity);
-        Spider spider = world.spiderDatastore.get(entity);
+        WorldTimer timers = getWorld().getWorldTimer();
+        GameplayCore core = getWorld().getGCore();
         
-        if (avatar.getPosition().dst2(spider.destination) < 36f)
+        Avatar avatar = core.avatarDatamap.get(entity.getId());
+        Mobility mobility = core.mobilityDatamap.get(entity.getId());
+        Spider spider = core.spiderDatamap.get(entity.getId());
+        
+        final float dist = avatar.position.dst2(spider.getDestination());
+        
+        if (dist < 16f)
         {
-            spider.newPath(
-                world,
-                avatar,
-                mobility
+            spider.newPath(getWorld(), avatar, mobility);
+        }
+        
+        spider.align(avatar, mobility);
+        
+        if (spider.activeWebs && allowActiveWebs && MathUtils.randomBoolean(CHANCE / spiderNo))
+        {
+            timers.createTimer(
+                Spider.webCooldown() * spiderNo,
+                0
+            ).onCompleted.once(
+                event -> spider.activeWebs = true
             );
+            spider.activeWebs = false;
+            core.spawnWeb(avatar);
         }
     }
     
     
-    /*  Render  */
-    @Override public void render(float dS) {}
+    @Override public void preBatch()
+    {
+        spiderNo = getWorld().getGCore().spiderDatamap.size;
+    }
     
     
-    /*  Post Entity Batch  */
-    @Override public void postEntityBatch() {}
+    @Override public void postBatch() {}
 }

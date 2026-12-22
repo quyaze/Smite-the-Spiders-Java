@@ -1,243 +1,248 @@
 package quyaze.stsj.gameplay;
 
-import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Timer;
-import com.badlogic.gdx.utils.Timer.Task;
+import com.badlogic.gdx.utils.IntMap;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-import quyaze.stsj.SmiteTheSpiders;
 import quyaze.stsj.core.architecture.Avatar;
 import quyaze.stsj.core.architecture.Collision;
 import quyaze.stsj.core.architecture.Mobility;
 import quyaze.stsj.core.architecture.Player;
 import quyaze.stsj.core.architecture.Projectile;
 import quyaze.stsj.core.architecture.Spider;
-import quyaze.stsj.core.template.EWDatastore;
-import quyaze.stsj.core.template.ScreenContext;
-import quyaze.stsj.core.utility.Event;
-import quyaze.stsj.gameplay.GameplayState.State;
-import quyaze.stsj.screens.GameplayScreen;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.WorldTimer;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
+import quyaze.stsj.gameplay.GameplayState.Phase;
+import quyaze.stsj.gameplay.events.EventCollision;
 
-/**
- * A subsystem to {@link getOwner}.
- * <p></p>
- * Acts as a database by spawning the player, spiders, projectiles,
- * etc. Holds all game logic.
-*/
-@SuppressWarnings("unchecked")
-public class GameplayCore extends ScreenContext<GameplayScreen>
+public class GameplayCore extends Service<GameplayWorld>
 {
     /*  Fields  */
-    private SmiteTheSpiders game;
-    private GameplayWorld gWorld;
-    private GameplayState gState;
+    private Entity playerEntity;
+    private Player playerComp;
+    private boolean respawnSpiders;
     
-    private int player;
-    private boolean flagFinalSpider;
+    public IntMap<Player> playerDatamap         = new IntMap<>(4);
+    public IntMap<Avatar> avatarDatamap         = new IntMap<>(32);
+    public IntMap<Mobility> mobilityDatamap     = new IntMap<>(32);
+    public IntMap<Collision> collisionDatamap   = new IntMap<>(32);
+    public IntMap<Spider> spiderDatamap         = new IntMap<>(4);
+    public IntMap<Projectile> projectileDatamap = new IntMap<>(32);
     
-    public Event<Integer> onPlayerHit;
+    final static public char FLAGS_PLAYER       = 1;
+    final static public char FLAGS_AVATAR       = 1 << 1;
+    final static public char FLAGS_COLLISION    = 1 << 2;
+    final static public char FLAGS_SPIDER       = 1 << 3;
+    final static public char SYSFLAG_DRAW       = 1 <<  4;
+    final static public char DMFLAG_MOBILITY    = 1 <<   4;
+    final static public char DMFLAG_PROJECTILE  = 1 <<   5;
     
-    final static public float GAME_OVER_PHASE = 1.8f;
-    
-    final static public int POINTS_SPELL_HIT_SPIDER = 50;
-    final static public int POINTS_SPIDER_HIT_PLAYER = -5;
-    final static public int POINTS_WEB_HIT_PLAYER = -20;
-    
-    final static public float PLAYER_HIT_FX_PHASE = 2f;
-    final static public float PLAYER_HIT_FX_FADE = 0.05f;
-    final static public float PLAYER_HIT_FX_STEP = (
-        (1f - PLAYER_HIT_FX_FADE) / PLAYER_HIT_FX_PHASE * 6f
+    final public static float GAME_OVER_PHASE = 1.8f;
+    final public static float PLAYER_SPAWN_PHASE = 2f;
+    final public static float PLAYER_SPAWN_FADE  = 0.05f;
+    final public static float PLAYER_SPAWN_STEP  = (
+        (1f - PLAYER_SPAWN_FADE) / PLAYER_SPAWN_PHASE * 8
     );
     
     
-    /*  Constructor  */
-    public GameplayCore()
-    {
-        onPlayerHit = new Event<>(Integer.class);
-    }
-    
-    
-    /*  Create  */
     @Override
     public void create()
     {
-        game = getGameInstance();
-        gWorld = getScreen().getGWorld();
-        gState = getScreen().getGState();
+        GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
         
-        gWorld.onEntityReassigned.addBinding(
-            arg -> {
-                if (player == arg.oldEntity) player = arg.newEntity;
-            }
+        collSolver.eventCollision.connect(
+            event -> onCollision(event)
         );
         
-        getScreen().getGCollisionSolver().onCollided.addBinding(
-            arg -> {
-                Projectile projectileA = gWorld.projectileDatastore.get(arg.thisEntity);
-                
-                final boolean webHitPlayer = (
-                    (projectileA != null && "web".equals(projectileA.name))
-                    &&
-                    (player == arg.otherEntity)
-                );
-                
-                final boolean spiderHitPlayer = (
-                    gWorld.spiderDatastore.contains(arg.thisEntity)
-                    &&
-                    (player == arg.otherEntity)
-                );
-                
-                final boolean spellHitSpider = (
-                    (projectileA != null && "spell".equals(projectileA.name))
-                    &&
-                    (gWorld.spiderDatastore.contains(arg.otherEntity))
-                );
-                
-                if (webHitPlayer) onWebHitPlayer(arg.thisEntity);
-                if (spiderHitPlayer) onSpiderHitPlayer(arg.thisEntity);
-                if (spellHitSpider) onSpellHitSpider(arg.thisEntity, arg.otherEntity);
-            }
-        );
+        getGameInstance().getAtlas().findRegion("spell").flip(false, true);
     }
     
     
-    /** On {@link GameplayScreen#show()}. */
-    public void show()
+    public void render(float dS)
     {
-        spawnBackground();
-        spawnPlayer();
-        spawnSpiders();
-        gState.setState(State.ROUND);
-    }
-    
-    
-    /** On {@link GameplayScreen#render(float).} */
-    public void render(final float dS)
-    {
-        if (flagFinalSpider) return;
-        if (gWorld.spiderDatastore.size() > 1) return;
-        
-        flagFinalSpider = true;
-        Timer.schedule(
-            new Task()
-            {
-                @Override public void run()
-                {
-                    flagFinalSpider = false;
+        if (respawnSpiders && spiderDatamap.size <= 1)
+        {
+            respawnSpiders = false;
+            getWorld().getWorldTimer().createTimer(
+                MathUtils.random(0.23f, 1.87f),
+                0
+            ).onCompleted.once(
+                _ -> {
+                    if (getWorld().getGState().isPhase(Phase.GAME_OVER)) return;
+                    respawnSpiders = true;
                     spawnSpiders();
                 }
-            },
-            MathUtils.random(0.2f, 1.8f)
-        );
+            );
+        }
     }
     
     
-    /** Create the background. */
+    public void show()
+    {
+        GameplayEngine engine = getWorld().getGEngine();
+        GameplayState state = getWorld().getGState();
+        GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
+        
+        engine.clear();
+        state.newGame();
+        state.setGamePaused(false);
+        state.setPhase(Phase.ROUND);
+        collSolver.setSolverEnabled(true);
+        spawnBackground();
+        spawnPlayer();
+        respawnSpiders = true;
+    }
+    
+    
+    public void hide()
+    {
+        GameplayState state = getWorld().getGState();
+        
+        state.newGame();
+        state.setGamePaused(true);
+        playerEntity = null;
+        playerComp = null;
+        respawnSpiders = false;
+        playerDatamap.clear();
+        avatarDatamap.clear();
+        mobilityDatamap.clear();
+        collisionDatamap.clear();
+        spiderDatamap.clear();
+        projectileDatamap.clear();
+    }
+    
+    
     private void spawnBackground()
     {
         Avatar avatar;
         
-        AtlasRegion background = game.getAtlas().findRegion("bg");
+        GameplayEngine engine = getWorld().getGEngine();
+        AtlasRegion background = getGameInstance().getAtlas().findRegion("bg");
         
-        avatar = new Avatar(
-            background,
-            gWorld.getAvatarScaleToView(background)
+        final char SYSFLAGS = (
+            FLAGS_AVATAR |
+            SYSFLAG_DRAW
         );
-        avatar.setOpacity(1 / 0.2f); // Pausing caused background to be transparent
         
-        gWorld.addEntity(
-            (char) GameplayWorld.SYSFLAG_DRAW,
-            new EWDatastore[] {
-                gWorld.avatarDatastore
-            },
-            avatar
+        avatar = new Avatar(background);
+        avatar.setScale(
+            Avatar.scaleToWorld(getWorld(), avatar)
         );
+        avatar.opacity = Float.POSITIVE_INFINITY;
+        
+        
+        final int id = engine.spawnEntity(SYSFLAGS, FLAGS_AVATAR).getId();
+        avatarDatamap.put(id, avatar);
     }
     
     
-    /** Create the player. */
     private void spawnPlayer()
     {
-        Player player;
+        WorldTimer timer = getWorld().getWorldTimer();
+        GameplayEngine engine = getWorld().getGEngine();
+        TextureRegion texture = getGameInstance().getAtlas().findRegion("wizard");
+        
+        final char SYSFLAGS = (
+            FLAGS_PLAYER    |
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            SYSFLAG_DRAW
+        );
+        final char DMFLAGS = (
+            FLAGS_PLAYER    |
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            DMFLAG_MOBILITY
+        );
+        
+        // Player player;
         Avatar avatar;
         Mobility mobility;
         Collision collision;
         
-        player = new Player();
+        playerComp = new Player();
+        playerComp.protection = PLAYER_SPAWN_PHASE;
         
-        avatar = new Avatar(
-            game.getAtlas().findRegion("wizard"),
-            4f
-        );
-        player.setAvatar(gWorld, avatar);
-        player.spawnPlayer(gWorld);
+        avatar = new Avatar(texture, 4f);
+        avatar.position.set(
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        ).scl(0.5f).sub(avatar.getSize().scl(0.5f));
         
-        mobility = new Mobility(0f);
+        mobility = new Mobility();
         
         collision = new Collision();
-        
-        this.player = gWorld.addEntity(
-            (char) (
-                GameplayWorld.SYSFLAG_PLAYER |
-                GameplayWorld.SYSFLAG_AVATAR |
-                GameplayWorld.SYSFLAG_COLLISION |
-                GameplayWorld.SYSFLAG_DRAW
-            ),
-            new EWDatastore[] {
-                gWorld.playerDatastore,
-                gWorld.avatarDatastore,
-                gWorld.mobilityDatastore,
-                gWorld.collisionDatastore
-            },
-            player, avatar, mobility, collision
+        collision.skipSolving = true;
+        collision.dynamic = true;
+        collision.cBox.setPosition(avatar.position);
+        collision.cBox.setSize(
+            avatar.getWidth(),
+            avatar.getHeight()
         );
         
-        player.onCastFireball.addBinding(
-            () -> {
-                spawnFireball(this.player);
+        playerEntity = engine.spawnEntity(SYSFLAGS, DMFLAGS);
+        final int id = playerEntity.getId();
+        playerDatamap.put(id, playerComp);
+        avatarDatamap.put(id, avatar);
+        mobilityDatamap.put(id, mobility);
+        collisionDatamap.put(id, collision);
+        
+        timer.createTimer(playerComp.protection, 0).onCompleted.once(
+            _ -> {
+                collision.skipSolving = false;
+                avatar.opacity = 1f;
             }
         );
     }
     
     
-    /** Create the spiders. */
     private void spawnSpiders()
     {
-        for (
-            int i = 0, n = MathUtils.random(1, 3);
-            i < n;
-            i++
-        )
+        WorldTimer timer = getWorld().getWorldTimer();
+        GameplayEngine engine = getWorld().getGEngine();
+        ScreenViewport viewport = getGameInstance().getViewport();
+        TextureRegion texture = getGameInstance().getAtlas().findRegion("spider");
+        
+        final char SYSFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            FLAGS_SPIDER    |
+            SYSFLAG_DRAW
+        );
+        final char DMFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            FLAGS_SPIDER    |
+            DMFLAG_MOBILITY
+        );
+        
+        int n = MathUtils.random(1, 3);
+        for (; n > 0; n--)
         {
             Avatar avatar;
             Mobility mobility;
             Collision collision;
             Spider spider;
             
-            ScreenViewport viewport = game.getViewport();
-            
             avatar = new Avatar(
-                /*  New copy so the spider Avatar can individually flip/orient to
-                    horizontal movement
-              */
-                new TextureRegion(game.getAtlas().findRegion("spider")),
+                new TextureRegion(texture),
                 4f
             );
             
-            float posX = viewport.getWorldWidth() * switch (i)
+            final float posX = viewport.getWorldWidth() * switch(n)
             {
-                case 1  -> 0.25f; // Left spider
-                case 2  -> 0.75f; // Right spider
-                default -> 0.50f; // Center spider, default 0
+                case 3  -> 0.25f; //  Left spider
+                case 2  -> 0.75f; //  Right spider
+                default -> 0.50f; //  Center spider, 1
             } - avatar.getWidth() * 0.5f;
-            avatar.getPosition().set(
+            avatar.position.set(
                 posX,
-                
-                /*  Spider should not spawn-clip off the screen
-                */
                 viewport.getWorldHeight() * 0.8f
             );
             
@@ -245,198 +250,240 @@ public class GameplayCore extends ScreenContext<GameplayScreen>
             
             collision = new Collision();
             collision.dynamic = true;
-            collision.cBox.setPosition(avatar.getPosition());
-            collision.cBox.setSize(avatar.getWidth(), avatar.getHeight());
-            
-            spider = new Spider(
-                gWorld,
-                avatar,
-                mobility
-            );
-            spider.onThrowWeb.addBinding(
-                () -> {
-                    spawnWeb(
-                        avatar,
-                        gWorld.avatarDatastore.get(player)
-                    );
-                }
+            collision.cBox.setPosition(avatar.position);
+            collision.cBox.setSize(
+                avatar.getWidth(),
+                avatar.getHeight()
             );
             
-            gWorld.addEntity(
-                (char) (
-                    GameplayWorld.SYSFLAG_AVATAR |
-                    GameplayWorld.SYSFLAG_COLLISION |
-                    GameplayWorld.SYSFLAG_SPIDER |
-                    GameplayWorld.SYSFLAG_DRAW
-                ),
-                new EWDatastore[] {
-                    gWorld.avatarDatastore,
-                    gWorld.mobilityDatastore,
-                    gWorld.collisionDatastore,
-                    gWorld.spiderDatastore
-                },
-                avatar, mobility, collision, spider
+            spider = new Spider(getWorld(), avatar, mobility);
+            
+            final int id = engine.spawnEntity(SYSFLAGS, DMFLAGS).getId();
+            avatarDatamap.put(id, avatar);
+            mobilityDatamap.put(id, mobility);
+            collisionDatamap.put(id, collision);
+            spiderDatamap.put(id, spider);
+            
+            timer.createTimer(
+                Spider.spawnWebCooldown(),
+                0
+            ).onCompleted.once(
+                event -> spider.activeWebs = true
             );
         }
     }
     
     
-    /** Cast a fireball spell. */
-    private void spawnFireball(int player)
+    public void spawnSpell()
     {
+        GameplayEngine engine       = getWorld().getGEngine();
+        Avatar         playerAvatar = avatarDatamap.get(playerEntity.getId());
+        TextureRegion  texture      = getGameInstance().getAtlas().findRegion("spell");
+        final float    velY         = mobilityDatamap.get(playerEntity.getId()).getVelocityY();
+        
+        final char SYSFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            SYSFLAG_DRAW
+        );
+        final char DMFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            DMFLAG_MOBILITY |
+            DMFLAG_PROJECTILE
+        );
+        
         Avatar avatar;
         Mobility mobility;
         Collision collision;
         Projectile projectile;
         
-        TextureRegion spellTexture = new TextureRegion(game.getAtlas().findRegion("spell"));
-        Avatar playerAvatar = gWorld.avatarDatastore.get(player);
-        spellTexture.flip(false, true);
+        avatar = new Avatar(texture, 2f);
+        avatar.centerToAvatar(playerAvatar);
         
-        avatar = new Avatar(
-            spellTexture,
-            2f
-        );
-        avatar.getPosition().set(
-            playerAvatar.readPosition().add(playerAvatar.getSize().sub(avatar.getSize()).scl(0.5f))
-        );
-        // avatar.gameOverFade = true;
-        
-        final float velY = gWorld.mobilityDatastore.get(player).getVelocityY();
         mobility = new Mobility(
-            1000f + Math.max(0f, velY),
-            Vector2.Y.cpy()
+            1000f + Math.max(0f, velY * 0.5f),
+            Vector2.Y
         );
         
         collision = new Collision();
-        collision.cBox.setPosition(avatar.getPosition());
-        collision.cBox.setSize(avatar.getWidth(), avatar.getHeight());
+        collision.dynamic = true;
+        collision.cBox.setPosition(avatar.position);
+        collision.cBox.setSize(
+            avatar.getWidth(),
+            avatar.getHeight()
+        );
         
         projectile = new Projectile("spell");
         
-        gWorld.addEntity(
-            (char) (
-                GameplayWorld.SYSFLAG_AVATAR |
-                GameplayWorld.SYSFLAG_COLLISION |
-                GameplayWorld.SYSFLAG_DRAW
-            ),
-            new EWDatastore[] {
-                gWorld.avatarDatastore,
-                gWorld.mobilityDatastore,
-                gWorld.collisionDatastore,
-                gWorld.projectileDatastore
-            },
-            avatar, mobility, collision, projectile
-        );
+        final int id = engine.spawnEntity(SYSFLAGS, DMFLAGS).getId();
+        avatarDatamap.put(id, avatar);
+        mobilityDatamap.put(id, mobility);
+        collisionDatamap.put(id, collision);
+        projectileDatamap.put(id, projectile);
     }
     
     
-    /** Throw a web at the player. */
-    private void spawnWeb(Avatar spiderAvatar, Avatar playerCharacter)
+    public void spawnWeb(Avatar spiderAvatar)
     {
-        if (player == -1) return;
+        GameplayEngine engine = getWorld().getGEngine();
+        TextureRegion texture = getGameInstance().getAtlas().findRegion("web");
+        Avatar playerAvatar = avatarDatamap.get(playerEntity.getId());
+        
+        final char SYSFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            SYSFLAG_DRAW
+        );
+        final char DMFLAGS = (
+            FLAGS_AVATAR    |
+            FLAGS_COLLISION |
+            DMFLAG_MOBILITY |
+            DMFLAG_PROJECTILE
+        );
         
         Avatar avatar;
         Mobility mobility;
         Collision collision;
         Projectile projectile;
         
-        avatar = new Avatar(
-            game.getAtlas().findRegion("web"),
-            2f
+        avatar = new Avatar(texture, 2f);
+        avatar.position.set(
+            spiderAvatar.getCenter().sub(
+                avatar.getSize().scl(0.5f)
+            )
         );
-        avatar.getPosition().set(spiderAvatar.getCenter().sub(avatar.getSize().scl(0.5f)));
-        // avatar.gameOverFade = true;
         
         mobility = new Mobility(
-            MathUtils.random(600f, 800f),
-            playerCharacter.getCenter().sub(avatar.getCenter())
+            MathUtils.random(600, 800),
+            playerAvatar.getCenter().sub(avatar.getCenter())
         );
         
         collision = new Collision();
-        collision.cBox.setPosition(avatar.getPosition());
-        collision.cBox.setSize(avatar.getWidth(), avatar.getHeight());
+        collision.dynamic = true;
+        collision.cBox.setPosition(avatar.position);
+        collision.cBox.setSize(
+            avatar.getWidth(),
+            avatar.getHeight()
+        );
         
         projectile = new Projectile("web");
         
-        gWorld.addEntity(
-            (char) (
-                GameplayWorld.SYSFLAG_AVATAR |
-                GameplayWorld.SYSFLAG_COLLISION |
-                GameplayWorld.SYSFLAG_DRAW
-            ),
-            new EWDatastore[] {
-                gWorld.avatarDatastore,
-                gWorld.mobilityDatastore,
-                gWorld.collisionDatastore,
-                gWorld.projectileDatastore
-            },
-            avatar, mobility, collision, projectile
-        );
+        final int id = engine.spawnEntity(SYSFLAGS, DMFLAGS).getId();
+        avatarDatamap.put(id, avatar);
+        mobilityDatamap.put(id, mobility);
+        collisionDatamap.put(id, collision);
+        projectileDatamap.put(id, projectile);
     }
     
     
-    /** Player is hit by a web. */
-    private void onWebHitPlayer(int webEntity)
+    private void onGameplayHit(GameplayHit hit, Entity... entities)
     {
-        GameplayState state = gState;
+        GameplayState state = getWorld().getGState();
         
-        state.score += POINTS_WEB_HIT_PLAYER;
-        gWorld.removeEntityDeferred(webEntity);
-        playerHit();
-    }
-    
-    
-    /** Player runs into a spider. */
-    private void onSpiderHitPlayer(int spiderEntity)
-    {
-        GameplayState state = gState;
+        boolean hitPlayer = false;
         
-        state.score += POINTS_SPIDER_HIT_PLAYER;
-        playerHit();
-    }
-    
-    
-    /** A spider is hit by the player's spell. */
-    private void onSpellHitSpider(int spellEntity, int spiderEntity)
-    {
-        gState.score += POINTS_SPELL_HIT_SPIDER;
-        gWorld.removeEntityDeferred(spellEntity);
-        gWorld.removeEntityDeferred(spiderEntity);
-    }
-    
-    
-    /** Player is hit. */
-    private void playerHit()
-    {
-        if (--gState.lives < 1)
+        switch (hit)
         {
-            gameOver();
-            return;
+            case SPIDER_HIT_PLAYER: {
+                hitPlayer = true;
+                break;
+            }
+            
+            case WEB_HIT_PLAYER: {
+                hitPlayer = true;
+                entities[0].destroy();
+                break;
+            }
+            
+            case SPELL_HIT_SPIDER: {
+                entities[0].destroy();
+                entities[1].destroy();
+                break;
+            }
         }
         
-        Collision playerCollision = gWorld.collisionDatastore.get(player);
+        if (hitPlayer && playerComp.protection > 0f) return;
         
-        gWorld.playerDatastore.get(player).spawnPlayer(gWorld);
-        playerCollision.skipSolving = true;
-        onPlayerHit.fire(player);
+        state.score += hit.points;
+        
+        if (hitPlayer) onHitPlayer();
     }
     
     
-    /** Out of lives. */
-    private void gameOver()
+    private void onHitPlayer()
     {
-        Timer.schedule(
-            new Task() {
-                @Override public void run()
-                {
-                    game.toMainMenuScreen();
-                }
-            },
-            GAME_OVER_PHASE
+        playerComp.protection = PLAYER_SPAWN_PHASE;
+        
+        WorldTimer timer = getWorld().getWorldTimer();
+        GameplayState state = getWorld().getGState();
+        GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
+        
+        playerEntity.destroy();
+        
+        //  Game Over
+        if (--state.lives < 1)
+        {
+            respawnSpiders = false;
+            state.setPhase(Phase.GAME_OVER);
+            collSolver.setSolverEnabled(false);
+            timer.createTimer(GAME_OVER_PHASE, 0).onCompleted.once(
+                _ -> getGameInstance().goToMainMenuWorld()
+            );
+        }
+        else
+        {
+            spawnPlayer();
+        }
+    }
+    
+    
+    private void onCollision(EventCollision event)
+    {
+        Projectile projectile = projectileDatamap.get(event.entity.getId());
+        
+        final boolean hasWeb = (
+            projectile != null && "web".equals(projectile.name)
         );
-        gWorld.removeEntityDeferred(player);
-        gState.setState(State.GAME_OVER);
-        player = -1;
+        
+        final boolean hasSpell = (
+            projectile != null && "spell".equals(projectile.name)
+        );
+        
+        final boolean hasPlayer = playerDatamap.containsKey(event.otherEntity.getId());
+        
+        final boolean hasSpider = spiderDatamap.containsKey(event.entity.getId());
+        
+        if (projectile != null && projectile.collateral < 1) return;
+        
+        if (hasWeb && hasPlayer)
+        {
+            projectile.collateral--;
+            onGameplayHit(GameplayHit.WEB_HIT_PLAYER, event.entity);
+        }
+        else if (hasSpider && hasPlayer)
+        {
+            onGameplayHit(GameplayHit.SPIDER_HIT_PLAYER);
+        }
+        else if (hasSpell && spiderDatamap.containsKey(event.otherEntity.getId()))
+        {
+            projectile.collateral--;
+            onGameplayHit(GameplayHit.SPELL_HIT_SPIDER, event.entity, event.otherEntity);
+        }
+    }
+    
+    
+    private static enum GameplayHit
+    {
+        SPELL_HIT_SPIDER    (50),
+        SPIDER_HIT_PLAYER   (-5),
+        WEB_HIT_PLAYER      (-20);
+        
+        public final int points;
+        
+        private GameplayHit(int points)
+        {
+            this.points = points;
+        }
     }
 }

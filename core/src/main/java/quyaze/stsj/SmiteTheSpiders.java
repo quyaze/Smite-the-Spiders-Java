@@ -1,23 +1,21 @@
 package quyaze.stsj;
 
-import static java.io.File.separator;
-
-import com.badlogic.gdx.Game;
+import com.badlogic.gdx.ApplicationListener;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-import quyaze.stsj.core.utility.GameText;
-import quyaze.stsj.screens.GameplayScreen;
-import quyaze.stsj.screens.MainMenuScreen;
+import quyaze.stsj.core.essential.GameText;
+import quyaze.stsj.core.essential.World;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.core.worlds.MainMenuWorld;
 
 /**
- * <hr>
- * The global class, definition, and game of Smite the Spiders.
+ * The class definition and game of Smite the Spiders.
 */
-final public class SmiteTheSpiders extends Game
+final public class SmiteTheSpiders implements ApplicationListener
 {
     /*  Fields  */
     static private boolean lock;
@@ -28,21 +26,25 @@ final public class SmiteTheSpiders extends Game
     private Music music;
     private GameText gameText;
     
-    private MainMenuScreen mainMenuScreen;
-    private GameplayScreen gameplayScreen;
+    private MainMenuWorld mainMenuWorld;
+    private GameplayWorld gameplayWorld;
+    private World world;
     
     
     /*  Constructor  */
     
-    /** <hr> New game instance. */
+    /** New game instance. */
     public SmiteTheSpiders()
     {
         if (lock)
+        {
             throw new IllegalStateException("attempt to create another game instance");
+        }
         lock = true;
         
-        mainMenuScreen = new MainMenuScreen();
-        gameplayScreen = new GameplayScreen();
+        mainMenuWorld = new MainMenuWorld();
+        gameplayWorld = new GameplayWorld();
+        world = mainMenuWorld;
     }
     
     
@@ -53,18 +55,59 @@ final public class SmiteTheSpiders extends Game
         batch = new SpriteBatch();
         viewport = new ScreenViewport();
         atlas = new TextureAtlas(
-            Gdx.files.internal("packed" + separator + "packed.atlas"),
+            Gdx.files.internal("packed/packed.atlas"),
             Gdx.files.internal("packed")
         );
+        music = Gdx.audio.newMusic(Gdx.files.internal("audio/Lord of the Land.mp3"));
         gameText = new GameText();
-        music = Gdx.audio.newMusic(Gdx.files.internal("audio" + separator + "Lord of the Land.mp3"));
         
-        mainMenuScreen.setGameInstance(this);
-        gameplayScreen.setGameInstance(this);
+        mainMenuWorld.setGameInstance(this);
+        gameplayWorld.setGameInstance(this);
         
         music.setLooping(true);
-        toMainMenuScreen();
         music.play();
+        
+        world.show();
+        world.resize(
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        );
+    }
+    
+    
+    /*  Render  */
+    @Override
+    public void render()
+    {
+        final float dS = Gdx.graphics.getDeltaTime();
+        
+        world.render(dS);
+    }
+    
+    
+    /*  Resize  */
+    @Override
+    public void resize(int width, int height)
+    {
+        if (width * height == 0) return;
+        
+        world.resize(width, height);
+    }
+    
+    
+    /*  Pause  */
+    @Override
+    public void pause()
+    {
+        world.pause();
+    }
+    
+    
+    /*  Resume  */
+    @Override
+    public void resume()
+    {
+        world.resume();
     }
     
     
@@ -72,19 +115,18 @@ final public class SmiteTheSpiders extends Game
     @Override
     public void dispose()
     {
-        super.dispose();
+        world.hide();
         batch.dispose();
         atlas.dispose();
         music.dispose();
         gameText.dispose();
-        mainMenuScreen.dispose();
-        gameplayScreen.dispose();
+        mainMenuWorld.dispose();
+        gameplayWorld.dispose();
     }
     
     
     /**
-     * <hr>
-     * @return Global {@link SpriteBatch} for drawing
+     * @return Game's {@link SpriteBatch} for drawing
     */
     public SpriteBatch getBatch()
     {
@@ -93,8 +135,7 @@ final public class SmiteTheSpiders extends Game
     
     
     /**
-     * <hr>
-     * @return Global viewport ({@link ScreenViewport})
+     * @return Game's viewport ({@link ScreenViewport})
     */
     public ScreenViewport getViewport()
     {
@@ -103,8 +144,7 @@ final public class SmiteTheSpiders extends Game
     
     
     /**
-     * <hr>
-     * @return Global {@link TextureAtlas} for texture lookup
+     * @return Game's {@link TextureAtlas} for texture lookup
     */
     public TextureAtlas getAtlas()
     {
@@ -113,8 +153,7 @@ final public class SmiteTheSpiders extends Game
     
     
     /**
-     * <hr>
-     * @return Globally played {@link Music}
+     * @return Universally played {@link Music}
     */
     public Music getMusic()
     {
@@ -123,8 +162,7 @@ final public class SmiteTheSpiders extends Game
     
     
     /**
-     * <hr>
-     * @return Global {@link GameText} utility
+     * @return Game's {@link GameText} utility
     */
     public GameText getGameText()
     {
@@ -132,16 +170,41 @@ final public class SmiteTheSpiders extends Game
     }
     
     
-    /** <hr> Switch to the {@link MainMenuScreen.} */
-    public void toMainMenuScreen()
+    /**
+     * Switch the game to the {@link MainMenuWorld}.
+     * @return Successful; was not already in the MainMenuWorld
+    */
+    public boolean goToMainMenuWorld()
     {
-        if (screen != mainMenuScreen) setScreen(mainMenuScreen);
+        return goToWorld(mainMenuWorld);
     }
     
     
-    /** <hr> Switch to the {@link GameplayScreen}. */
-    public void toGameplayScreen()
+    /**
+     * Switch the game to the {@link GameplayWorld}.
+     * @return Successful; was not already in the GameplayWorld
+    */
+    public boolean goToGameplayWorld()
     {
-        if (screen != gameplayScreen) setScreen(gameplayScreen);
+        return goToWorld(gameplayWorld);
+    }
+    
+    
+    /**
+     * Switch to the {@code destination} World.
+     * @param destination
+     * @return Successful; was not already in {@code destination}
+    */
+    private boolean goToWorld(World destination)
+    {
+        if (destination == world) return false;
+        world.hide();
+        destination.show();
+        destination.resize(
+            Gdx.graphics.getWidth(),
+            Gdx.graphics.getHeight()
+        );
+        world = destination;
+        return true;
     }
 }

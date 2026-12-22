@@ -1,114 +1,115 @@
 package quyaze.stsj.gameplay.systems;
 
-import static quyaze.stsj.gameplay.GameplayCore.*;
+import static quyaze.stsj.gameplay.GameplayCore.GAME_OVER_PHASE;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.Timer;
-import com.badlogic.gdx.utils.Timer.Task;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 import quyaze.stsj.core.architecture.Avatar;
-import quyaze.stsj.core.template.EWSystem;
-import quyaze.stsj.core.template.WorldContext;
-import quyaze.stsj.gameplay.GameplayWorld;
-import quyaze.stsj.gameplay.GameplayState.State;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.System;
+import quyaze.stsj.core.essential.WorldTimer.Timer;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayCore;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
+import quyaze.stsj.gameplay.GameplayState.Phase;
 
-/** System that draws and renders {@link Avatar}s to the screen. */
-public class DrawSystem extends WorldContext<GameplayWorld> implements EWSystem
+public class DrawSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
-    private GameplayWorld world;
-    
-    private SpriteBatch batch;
-    private ScreenViewport viewport;
-    
     private boolean isGameOver;
-    private float opacityFade;
+    private float opacityOverride;
     
     
-    /*  Create  */
+    /*  Constructor  */
+    
+    /**  */
+    public DrawSystem() {}
+    
+    
     @Override
     public void create()
     {
-        world = getWorld();
-        
-        batch = getGameInstance().getBatch();
-        viewport = getGameInstance().getViewport();
-        
-        /*  There are three ways of seeing if it is game over. Below is one
-            way
-        */
-        world.getScreen().getGState().onGameStateChanged.addBinding(
-            arg -> {
-                if (arg != State.GAME_OVER) return;
+        getWorld().getGState().eventNewPhase.connect(
+            phase -> {
+                if (phase != Phase.GAME_OVER) return;
                 
-                Timer.schedule(
-                    new Task()
-                    {
-                        @Override public void run()
-                        {
-                            isGameOver = false;
-                            opacityFade = 1f;
-                        }
-                    },
-                    GAME_OVER_PHASE
+                Timer timer = getWorld().getWorldTimer().createTimer(
+                    GAME_OVER_PHASE,
+                    0
+                );
+                timer.onCompleted.once(
+                    _ -> {
+                        isGameOver = false;
+                    }
                 );
                 isGameOver = true;
-                opacityFade = 1f;
+                opacityOverride = 1f;
             }
         );
     }
     
     
-    /*  Iterate  */
     @Override
-    public void iterate(int entity)
+    public void process(Entity entity)
     {
-        Avatar avatar = world.avatarDatastore.get(entity);
+        GameplayCore core = getWorld().getGCore();
         
-        avatar.setOpacity
-        (
-            //  Game paused?
-            world.getScreen().getGState().isPaused() ? MathUtils.clamp(avatar.getOpacity() * 0.2f, 0f, 1f) :
-            
-            //  Game over?
-            isGameOver ? opacityFade :
-            
-            //  Default
-            MathUtils.clamp(avatar.getOpacity(), 0f, 1f)
-        );
+        Avatar avatar = core.avatarDatamap.get(entity.getId());
+        
+        SpriteBatch batch = getGameInstance().getBatch();
+        float opacity = avatar.opacity;
+        
+        if (!Float.isInfinite(opacity))
+        {
+            if (getWorld().getGState().isPaused())
+            {
+                opacity *= 0.2f;
+            }
+            else if (isGameOver)
+            {
+                opacity = opacityOverride;
+            }
+        }
+        
+        opacity = MathUtils.clamp(opacity, 0f, 1f);
+        
+        batch.setColor(1f, 1f, 1f, opacity);
         avatar.draw(batch);
+        batch.setColor(Color.WHITE);
     }
     
     
-    /*  Render  */
     @Override
-    public void render(float dS)
+    public void postBatch()
     {
+        getGameInstance().getBatch().end();
+    }
+    
+    
+    @Override
+    public void preBatch()
+    {
+        ScreenViewport viewport = getGameInstance().getViewport();
+        SpriteBatch batch = getGameInstance().getBatch();
+        final float dS = Gdx.graphics.getDeltaTime();
+        
         ScreenUtils.clear(Color.BLACK);
         viewport.apply(true);
         batch.setProjectionMatrix(viewport.getCamera().combined);
         batch.begin();
         
-        /* Game over fade-out
-        */
-        if (isGameOver && opacityFade > 0)
+        //  Game over fade-out
+        if (isGameOver && opacityOverride > 0f)
         {
-            opacityFade = Math.max(
-                opacityFade - dS / GAME_OVER_PHASE,
+            opacityOverride = Math.max(
+                opacityOverride - dS / GAME_OVER_PHASE,
                 0f
             );
         }
-    }
-    
-    
-    /*  Post Entity Batch  */
-    @Override
-    public void postEntityBatch()
-    {
-        getGameInstance().getBatch().end();
     }
 }

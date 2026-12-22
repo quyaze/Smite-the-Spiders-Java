@@ -9,14 +9,23 @@ import quyaze.stsj.SmiteTheSpiders;
 
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
+    private static boolean fullscreen = false;
+    
     public static void main(String[] args) {
         if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
         
-        /*  Pack textures into an atlas during development
-      */
-        if (1 == args.length && "--texture-packer".equals(args[0]))
+        for (String arg : args) switch(arg)
         {
-            TexturePacker.process("images", "packed", "packed");
+            //  Pack textures into an atlas during development
+            case "--texture-packer": {
+                TexturePacker.process("images", "packed", "packed");
+                break;
+            }
+            
+            case "-f": {
+                fullscreen = true;
+                break;
+            }
         }
         
         createApplication();
@@ -33,8 +42,8 @@ public class Lwjgl3Launcher {
         configuration.setTitle("Smite the Spiders");
         configuration.useVsync(true);
         configuration.setForegroundFPS(displayMode.refreshRate + 1);
-        configuration.setFullscreenMode(displayMode);
-        // configuration.setWindowedMode(640, 480);
+        if (fullscreen) configuration.setFullscreenMode(displayMode);
+        else configuration.setWindowedMode(640, 480);
         configuration.setWindowIcon(
             "icon_16.png",
             "icon_24.png",

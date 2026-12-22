@@ -4,11 +4,16 @@ package quyaze.stsj.core.architecture;
 public class Projectile
 {
     /*  Fields  */
+    public int collateral = 1;
+    
+    
+    /**  Name of the projectile  */
     public String name;
     
     
     /*  Constructor  */
-    /** Give the projectile an id. */
+    
+    /** New projectile with a {@code name}. */
     public Projectile(String name)
     {
         this.name = name;

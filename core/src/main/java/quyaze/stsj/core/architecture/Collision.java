@@ -3,31 +3,23 @@ package quyaze.stsj.core.architecture;
 import com.badlogic.gdx.math.Rectangle;
 
 /**
- * <hr>
  * Represents basic collision.
 */
 public class Collision
 {
-    /*  Fields  */
+    /** Collision box */
+    public Rectangle cBox = new Rectangle();
     
-    /** <hr> The collision box. */
-    public Rectangle cBox;
-    
-    /** <hr> Describes the collision to be moveable or static. */
+    /** Describes the Collision to be moveable  */
     public boolean dynamic;
     
-    /** <hr> Describes the collision to change in size. */
+    /** Describes the Collision to change in size */
     public boolean resizable;
     
-    /** <hr> A flag for the collision to be skipped in a solver. */
+    /** Collision should be skipped during collision solving */
     public boolean skipSolving;
     
     
-    /*  Constructor  */
-    
-    /** <hr> New collision. */
-    public Collision()
-    {
-        cBox = new Rectangle();
-    }
+    /** New collision. */
+    public Collision() {}
 }

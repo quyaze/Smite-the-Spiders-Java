@@ -4,14 +4,13 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 
 /**
- * <hr>
  * Provides movement capabilities.
 */
 public class Mobility
 {
     /*  Fields  */
-    private Vector2 velocity;
-    private float angle, speed = 100f;
+    private float angle, speed;
+    private Vector2 velocity = new Vector2();
     
     /*  Velocity and speed are in pixels per sceond
         Angle is in radians
@@ -33,45 +32,38 @@ public class Mobility
     
     
     /*  Constructors  */
-    /** <hr> Set a speed of 100, going right. */
-    public Mobility()
-    {
-        velocity = Vector2.Zero.cpy();
-        applyDirection();
-    }
+    
+    /** An idle Mobility. */
+    public Mobility() {}
     
     
     /** Set the speed, going right. */
     public Mobility(float speed)
     {
-        velocity = Vector2.Zero.cpy();
         this.speed = speed;
         applyDirection();
     }
     
     
-    /** Set the speed and direction with a relative Vector2. */
+    /** Set the speed and relative direction. */
     public Mobility(float speed, Vector2 relative)
     {
-        velocity = Vector2.Zero.cpy();
         this.speed = speed;
         setDirection(relative);
     }
     
     
-    /** Set speed and direction with relative xy-coordinates. */
+    /** Set the speed and relative direction. */
     public Mobility(float speed, float relativeX, float relativeY)
     {
-        velocity = Vector2.Zero.cpy();
         this.speed = speed;
         setDirection(relativeX, relativeY);
     }
     
     
-    /** Set the speed and an exact angle in degrees. */
+    /** Set the speed and an angle of direction in degrees. */
     public Mobility(float speed, float angleDeg)
     {
-        this();
         this.speed = speed;
         angle = angleDeg * MathUtils.degreesToRadians;
         applyDirection();
@@ -106,7 +98,7 @@ public class Mobility
     
     
     /**
-     * @return Actual linear speed
+     * @return Magnitudinal velocity
     */
     public float getSpeed()
     {
@@ -123,7 +115,8 @@ public class Mobility
         applyDirection();
     }
     
-    /** Set angular direction with the given Vector2 coordinates. */
+    
+    /** Set relative direction. */
     public void setDirection(Vector2 vecDir)
     {
         angle = MathUtils.atan2(vecDir.y, vecDir.x);
@@ -131,7 +124,7 @@ public class Mobility
     }
     
     
-    /** Set angular direction in the x- and y-coordinates. */
+    /** Set relative direction. */
     public void setDirection(float dirX, float dirY)
     {
         angle = MathUtils.atan2(dirY, dirX);
@@ -139,7 +132,7 @@ public class Mobility
     }
     
     
-    /*  Apply Direction  */
+    /** Apply direction with angle and speed. */
     private void applyDirection()
     {
         velocity.set(MathUtils.cos(angle), MathUtils.sin(angle)).scl(speed);
