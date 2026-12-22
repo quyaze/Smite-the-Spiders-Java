@@ -1,80 +1,71 @@
 package quyaze.stsj.core.architecture;
 
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+
+import quyaze.stsj.core.essential.World;
 
 /**
- * <hr>
  * Represents visible characters, beings, objects, etc.
 */
 public class Avatar
 {
     /*  Fields  */
-    private Vector2 position, size;
-    private float opacity = 1f;
+    private TextureRegion texture;
+    private Vector2 size = new Vector2();
     
-    /** <hr> Avatar's {@link TextureRegion texture} */
-    public TextureRegion texture;
+    /** Avatar's positional transform */
+    public Vector2 position = new Vector2();
+    
+    /** Avatar's render opacity */
+    public float opacity = 1f;
     
     
     /*  Constructors  */
     
-    /** <hr> Blank avatar. */
-    public Avatar()
-    {
-        position = Vector2.Zero.cpy();
-        size = Vector2.Zero.cpy();
-    }
-    
-    /** <hr> Set the avatar's texture. */
+    /** Base avatar with texture. */
     public Avatar(TextureRegion texture)
     {
-        this();
         this.texture = texture;
         setScale(1f);
     }
     
-    /** <hr> Set the avatar's texture and position. */
+    /** Base avatar with texture and start position. */
     public Avatar(TextureRegion texture, Vector2 position)
     {
-        this();
         this.texture = texture;
-        position.set(position);
+        this.position.set(position);
         setScale(1f);
     }
     
-    /** <hr> Set the avatar's texture and position. */
+    /** Base avatar with texture and start position. */
     public Avatar(TextureRegion texture, float x, float y)
     {
-        this();
         this.texture = texture;
         position.set(x, y);
         setScale(1f);
     }
     
-    /** <hr> Set the avatar's texture and scale. */
+    /** Base avatar with texture and scale. */
     public Avatar(TextureRegion texture, float scale)
     {
-        this();
         this.texture = texture;
         setScale(scale);
     }
     
-    /** <hr> Set the avatar's texture, scale, and position. */
+    /** Base avatar with texture, scale, and start position. */
     public Avatar(TextureRegion texture, float scale, Vector2 position)
     {
-        this();
         this.texture = texture;
         this.position.set(position);
         setScale(scale);
     }
     
-    /** <hr> Set the avatar's texture, scale, and position. */
+    /** Base avatar with texture, scale, and start position. */
     public Avatar(TextureRegion texture, float scale, float x, float y)
     {
-        this();
         this.texture = texture;
         position.set(x, y);
         setScale(scale);
@@ -82,32 +73,6 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Returns the position by reference, allowing it to be manipulated and
-     * passed by reference.
-     * <p></p>
-     * Use {@link #readPosition()} for a copy of the position that is
-     * "read-only."
-     * @return Direct reference to the avatar's position
-    */
-    public Vector2 getPosition()
-    {
-        return position;
-    }
-    
-    
-    /**
-     * <hr>
-     * @return A copy of the avatar's position
-    */
-    public Vector2 readPosition()
-    {
-        return position.cpy();
-    }
-    
-    
-    /**
-     * <hr>
      * @return The avatar's x-position
     */
     public float getX()
@@ -117,7 +82,6 @@ public class Avatar
     
     
     /**
-     * <hr>
      * @return The avatar's y-position
     */
     public float getY()
@@ -127,7 +91,6 @@ public class Avatar
     
     
     /**
-     * <hr>
      * @return A copy of avatar's world size
     */
     public Vector2 getSize()
@@ -137,8 +100,7 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * @return World length of the avatar: <br> {@code texture width * x-scale}
+     * @return Avatar's world width
     */
     public float getWidth()
     {
@@ -147,8 +109,7 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * @return World height of the avatar: <br> {@code texture height * y-scale}
+     * @return Avatar's world height
     */
     public float getHeight()
     {
@@ -157,29 +118,7 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * @return The avatar's render opacity
-    */
-    public float getOpacity()
-    {
-        return opacity;
-    }
-    
-    
-    /**
-     * <hr>
-     * Set the avatar's render opacity.
-     * @param opacity
-    */
-    public void setOpacity(float opacity)
-    {
-        this.opacity = opacity;
-    }
-    
-    
-    /**
-     * <hr>
-     * Set the scale of the texture with a {@code scalar}. Uniform and
+     * Set the Avatar's scale with a {@code scalar}. Uniform and
      * preserves aspect ratio.
      * @param scale - scalar
     */
@@ -190,13 +129,12 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Set the scale of the texture with a Vector2.
+     * Set the Avatar's scale with a Vector2 scalar.
      * <br>
      * {@code width * vecScl.x}
      * <br>
      * {@code height * vecScl.y}
-     * @param vecScl - scalar by components
+     * @param vecScl - scalar by component
     */
     public void setScale(Vector2 vecScl)
     {
@@ -205,12 +143,11 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Set the scale of the texture with an x- and y-scalar.
+     * Set the Avatar's scale with scalars.
      * <br>
-     * {@code sclX * width}
+     * {@code width * sclX}
      * <br>
-     * {@code sclY * height}
+     * {@code height * sclY}
      * @param sclX - scalar for width
      * @param sclY - scalar for height
     */
@@ -221,10 +158,9 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Set the texture's horizontal scale.
+     * Set the Avatar's horizontal scale.
      * <br>
-     * {@code scale * width}
+     * {@code width * scale}
      * @param scale - scalar
     */
     public void setScaleX(float scale)
@@ -234,10 +170,9 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Set the texture's vertical scale.
+     * Set the Avatar's vertical scale.
      * <br>
-     * {@code scale * height}
+     * {@code height * scale}
      * @param scale - scalar
     */
     public void setScaleY(float scale)
@@ -247,41 +182,17 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * @return The avatar's center world-coordinate
-    */
-    public Vector2 getCenter()
-    {
-        return readPosition().add(getSize().scl(0.5f));
-    }
-    
-    
-    /**
-     * <hr>
-     * @return The avatar's top right world-coordinate; opposite corner from its position
-    */
-    public Vector2 getTopRight()
-    {
-        return position.cpy().add(size);
-    }
-    
-    
-    /**
-     * <hr>
-     * Draw the avatar.
+     * Draw the Avatar's texture.
      * @param batch - use {@link quyaze.stsj.SmiteTheSpiders#getBatch() game's batch}
      */
     public void draw(SpriteBatch batch)
     {
-        batch.setColor(1f, 1f, 1f, opacity);
         batch.draw(texture, getX(), getY(), size.x, size.y);
-        batch.setColor(Color.WHITE);
     }
     
     
     /**
-     * <hr>
-     * Set the avatar to be horizontally flipped.
+     * Set the Avatar to be horizontally flipped.
      * @param flipped
     */
     public void setFlippedX(boolean flipped)
@@ -291,12 +202,33 @@ public class Avatar
     
     
     /**
-     * <hr>
-     * Set the avatar to be horizontally flipped.
+     * Set the Avatar to be vertically flipped.
      * @param flipped
     */
     public void setFlippedY(boolean flipped)
     {
         texture.flip(false, flipped != texture.isFlipY());
+    }
+    
+    
+    public Vector2 getCenter()
+    {
+        return getSize().scl(0.5f).add(position);
+    }
+    
+    
+    public void centerToAvatar(Avatar avatar)
+    {
+        position.add(avatar.getCenter().sub(getCenter()));
+    }
+    
+    
+    public static float scaleToWorld(World world, Avatar avatar)
+    {
+        ScreenViewport viewport = world.getGameInstance().getViewport();
+        return Math.max(
+            viewport.getWorldWidth() / avatar.texture.getRegionWidth(),
+            viewport.getWorldHeight() / avatar.texture.getRegionHeight()
+        );
     }
 }

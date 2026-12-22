@@ -4,72 +4,54 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 
-import quyaze.stsj.core.template.World;
-import quyaze.stsj.core.utility.Signal;
-
-/** Represents the player. */
+/** Represents a player. */
 public class Player
 {
     /*  Fields  */
-    public Vector2 movementInput;
+    public Vector2 movementInput = new Vector2();
     public float maxSpeed = 600f;
-    public Vector2 upperScreenBounds;
-    public boolean[] keymap = new boolean[5];
-    public boolean flagShouldRespawn = true;
-    private Avatar wizard;
+    public float protection;
     
-    public Signal onCastFireball; // Remove
+    private boolean[] keymap = new boolean[5];
     
     
     /*  Constructors  */
-    /**
-     * Create a player pending the character.
-     * <p></p>
-     * Unsafe; must call {@link #setAvatar(Avatar)}.
-    */
-    public Player()
-    {
-        movementInput = Vector2.Zero.cpy();
-        upperScreenBounds = Vector2.Zero.cpy();
-        onCastFireball = new Signal(1);
-    }
     
-    /** Create a player with reference to the character. */
-    public Player(World<?> world, Avatar avatar)
+    /** New Player. */
+    public Player() {}
+    
+    
+    public float getMoveUp()
     {
-        this();
-        setAvatar(world, avatar);
+        return keymap[0] ? 1f : 0f;
     }
     
     
-    /** Set player character. */
-    public void setAvatar(World<?> world, Avatar avatar)
+    public float getMoveRight()
     {
-        Vector2 worldSize = world.getWorldViewSize();
-        
-        upperScreenBounds.set(worldSize.sub(avatar.getSize()));
-        wizard = avatar;
+        return keymap[1] ? 1f : 0f;
     }
     
     
-    /** Spawn the player, referencing its {@link Avatar}. */
-    public void spawnPlayer(World<?> world)
+    public float getMoveDown()
     {
-        if (wizard == null)
-            throw new IllegalStateException("player has no set avatar");
-        
-        Vector2 location = new Vector2(
-            world.getWorldViewWidth() * 0.5f,
-            world.getWorldViewHeight() * 0.333f
-        );
-        
-        location.sub(wizard.getSize().scl(0.5f));
-        
-        wizard.getPosition().set(location);
+        return keymap[2] ? 1f : 0f;
     }
     
     
-    /** Updates keymap. */
+    public float getMoveLeft()
+    {
+        return keymap[3] ? 1f : 0f;
+    }
+    
+    
+    public float getSpace()
+    {
+        return keymap[4] ? 1f : 0f;
+    }
+    
+    
+    /** Update keymap input. */
     public void updateKeymap()
     {
         /*  Keymap:
@@ -81,6 +63,7 @@ public class Player
             [4] Cast spell
         */
        
+        
         keymap[0] = (
             Gdx.input.isKeyPressed(Input.Keys.W) ||
             Gdx.input.isKeyPressed(Input.Keys.UP) ||
@@ -106,5 +89,11 @@ public class Player
         );
         
         keymap[4] = Gdx.input.isKeyJustPressed(Input.Keys.SPACE);
+        
+        movementInput.setZero();
+        if (keymap[0]) movementInput.y += 1f;
+        if (keymap[1]) movementInput.x += 1f;
+        if (keymap[2]) movementInput.y -= 1f;
+        if (keymap[3]) movementInput.x -= 1f;
     }
 }

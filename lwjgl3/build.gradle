@@ -88,7 +88,7 @@ run {
   workingDir = rootProject.file('assets').path
   // You can uncomment the next line if your IDE claims a build failure even when the app closed properly.
   //setIgnoreExitValue(true)
-  args = ["--texture-packer"]
+  args = ["--texture-packer", "-f"]
   jvmArgs += "--enable-native-access=ALL-UNNAMED"
   if (os.contains('mac')) jvmArgs += "-XstartOnFirstThread"
 }
@@ -104,7 +104,7 @@ runtime {
   jpackage {
     imageName = simpleName
     installerName = pkgName
-    args = ["--nargs"]
+    args = ["-f"]
     skipInstaller = os.contains('windows')
     /*  You can omit the above line if you are not on Windows or have
      *  the WiX toolset

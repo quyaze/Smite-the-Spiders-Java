@@ -1,6 +1,6 @@
 <div align="center">
-    <img align="center" src="./assets/images/title.png"alt="Smite the Spiders"width="80%"></img>
-    <p><strong>v1.0.2-alpha</strong></p>
+    <img src="./assets/images/title.png"alt="Smite the Spiders"width="75%"></img>
+    <p></p>
     <img src="./.github/assets/cover.png"alt="Smite the Spiders"width="50%"></img>
 </div>
 
@@ -13,20 +13,22 @@ A remake of "Shoot the Spiders" in CSC 132 (Louisiana Tech University). Original
 Download the game under the latest GitHub release! Alternatively, you may generate a standlone application by running
 
 ```sh
-./gradlew clean build jpackage
+./gradlew[.bat] clean build jpackage
 ```
 
-This creates a runnable application image in <code><a href="./lwjgl3/">lwjgl/</a>build/jpackage</code> that you can run (e.g. "Smite the Spiders.exe"). Consult the [Gradle tasks](#gradle) down below for guidance.
+This creates an application image in <code><a href="./lwjgl3/">lwjgl/</a>build/jpackage</code> that you can run (e.g. "Smite the Spiders.exe"). Consult the [Gradle tasks](#gradle) down below for guidance.
 
 Built with [JDK 26.0](https://www.oracle.com/java/technologies/javase/jdk26-archive-downloads.html)
 
-<hr>
+[Graphics and assets](https://drive.google.com/drive/folders/12zPhVBa0_hXL2O8s4hGANwFCQv8N2H6j?usp=sharing).
+
+<br>
 
 ## About Project
 
 A [libGDX](https://libgdx.com/) project generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff).
 
-This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen.
+This project was generated with a template including simple application launchers and a main class extending `Game` that sets the first screen (later extended `ApplicationListener`).
 
 ## Platforms
 

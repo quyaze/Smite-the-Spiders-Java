@@ -1,97 +1,94 @@
 package quyaze.stsj.gameplay.systems;
 
 import com.badlogic.gdx.math.Rectangle;
-import com.badlogic.gdx.utils.IntArray;
-import com.badlogic.gdx.utils.IntIntMap;
+import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.ObjectSet;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 import quyaze.stsj.core.architecture.Avatar;
 import quyaze.stsj.core.architecture.Collision;
-import quyaze.stsj.core.architecture.Projectile;
-import quyaze.stsj.core.template.EWSystem;
-import quyaze.stsj.core.template.WorldContext;
-import quyaze.stsj.gameplay.CollisionSolver;
-import quyaze.stsj.gameplay.GameplayWorld;
-import quyaze.stsj.screens.GameplayScreen;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.System;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayCollisionSolver;
+import quyaze.stsj.gameplay.GameplayCore;
+import quyaze.stsj.gameplay.GameplayEngine;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
-/**
- * Responsible for tracking all collidable entities.
- * {@link CollisionSolver} does the actual collision detection.
-*/
-final public class CollisionSystem extends WorldContext<GameplayWorld> implements EWSystem
+public class CollisionSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
-    private GameplayWorld world;
-    
-    private IntArray collidableEntities;
-    private IntIntMap collidableEntityToIndex;
-    private Rectangle screen;
+    private ObjectSet<Entity> collidableEntitiesSet = new ObjectSet<>(36);
+    private Array<Entity> collidableEntities        = new Array<>(false, 36);
+    private Rectangle screen                        = new Rectangle();
     
     
     /*  Constructor  */
-    public CollisionSystem(int initialCapacity)
-    {
-        collidableEntities = new IntArray(false, initialCapacity);
-        collidableEntityToIndex = new IntIntMap(initialCapacity);
-        screen = new Rectangle();
-    }
+    
+    /** Reference the {@link GameplayEngine}. */
+    public CollisionSystem() {}
     
     
-    /*  Create  */
-    @Override
-    public void create()
+    @Override public void create()
     {
-        world = getWorld();
-        world.getScreen().getGCollisionSolver().setTargetEntities(collidableEntities);
-        world.getScreen().getGCollisionSolver().onSolverCleanup.addBinding(
+        GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
+        
+        collSolver.setTargetEntities(collidableEntities);
+        collSolver.signalPostSolve.connect(
             () -> {
-                collidableEntityToIndex.clear();
+                collidableEntitiesSet.clear();
                 collidableEntities.clear();
             }
         );
     }
     
     
-    /*  Iterate  */
     @Override
-    public void iterate(int entity)
+    public void process(Entity entity)
     {
-        Avatar avatar = world.avatarDatastore.get(entity);
-        Collision collision = world.collisionDatastore.get(entity);
-        Projectile projectile = world.projectileDatastore.get(entity);
+        GameplayCore core = getWorld().getGCore();
         
-        collision.cBox.setPosition(avatar.getPosition());
+        Avatar avatar = core.avatarDatamap.get(entity.getId());
+        Collision collision = core.collisionDatamap.get(entity.getId());
         
-        /*  Cull projectiles that have left the screen
-        */
-        if (projectile != null && !collision.cBox.overlaps(screen))
+        final boolean projectile = core.projectileDatamap.containsKey(entity.getId());
+        
+        if (collision.dynamic)
         {
-            world.removeEntityDeferred(entity);
+            collision.cBox.setPosition(avatar.position);
+        }
+        
+        if (collision.resizable)
+        {
+            collision.cBox.setSize(avatar.getWidth(), avatar.getHeight());
+        }
+        
+        //  Cull projectiles when they are outside of the world.
+        if (projectile && !collision.cBox.overlaps(screen))
+        {
+            entity.destroy();
             return;
         }
         
-        if (collidableEntityToIndex.containsKey(entity)) return;
-        
-        collidableEntityToIndex.put(entity, collidableEntities.size);
-        collidableEntities.add(entity);
+        if (collidableEntitiesSet.add(entity))
+        {
+            collidableEntities.add(entity);
+        }
     }
     
     
-    /**
-     * On {@link GameplayScreen#resize(int, int)}.
-    */
     public void resize(int width, int height)
     {
+        ScreenViewport viewport = getGameInstance().getViewport();
         screen.setSize(
-            world.getWorldViewWidth(),
-            world.getWorldViewHeight()
+            viewport.getWorldWidth(),
+            viewport.getWorldHeight()
         );
     }
     
     
-    /*  Render  */
-    @Override public void render(float dS) {}
+    @Override public void postBatch() {}
     
     
-    /*  Post Entity Batch  */
-    @Override public void postEntityBatch() {}
+    @Override public void preBatch() {}
 }

@@ -1,73 +1,90 @@
 package quyaze.stsj.gameplay.systems;
 
+import static quyaze.stsj.gameplay.GameplayCore.PLAYER_SPAWN_FADE;
+import static quyaze.stsj.gameplay.GameplayCore.PLAYER_SPAWN_STEP;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 
+import quyaze.stsj.core.architecture.Avatar;
 import quyaze.stsj.core.architecture.Mobility;
 import quyaze.stsj.core.architecture.Player;
-import quyaze.stsj.core.template.EWSystem;
-import quyaze.stsj.core.template.WorldContext;
-import quyaze.stsj.gameplay.GameplayWorld;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.System;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayCore;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
-/** System that enables {@link Player} action. */
-public class PlayerSystem extends WorldContext<GameplayWorld> implements EWSystem
+public class PlayerSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
-    private GameplayWorld world;
+    private float opacityOverride = 1f;
+    private int opacityDirection = -1;
     
     
-    /*  Create  */
+    /*  Constructor  */
+    
+    /**  */
+    public PlayerSystem() {}
+    
+    
     @Override
-    public void create()
+    public void process(Entity entity)
     {
-        world = getWorld();
-    }
-    
-    
-    /*  Iterate  */
-    @Override
-    public void iterate(int entity)
-    {
-        Player player = world.playerDatastore.get(entity);
-        Mobility mobility = world.mobilityDatastore.get(entity);
+        GameplayCore core = getWorld().getGCore();
         
-        Vector2 movementInput = player.movementInput;
+        Player player = core.playerDatamap.get(entity.getId());
+        Avatar avatar = core.avatarDatamap.get(entity.getId());
+        Mobility mobility = core.mobilityDatamap.get(entity.getId());
         
-        /*  Input  */
-        movementInput.setZero();
+        final float dS = Gdx.graphics.getDeltaTime();
+        Vector2 movInp = player.movementInput;
+        
         player.updateKeymap();
         
-        /*  Logic  */
-        if (player.keymap[0]) movementInput.y += 1f;
-        if (player.keymap[1]) movementInput.x += 1f;
-        if (player.keymap[2]) movementInput.y -= 1f;
-        if (player.keymap[3]) movementInput.x -= 1f;
-        if (player.keymap[4]) player.onCastFireball.fire();
-        
-        if (player.flagShouldRespawn)
+        if (player.getSpace() >= 0.2f)
         {
-            player.flagShouldRespawn = false;
-            player.spawnPlayer(world);
+            core.spawnSpell();
         }
         
         //  Gamepad controllers coming soon
-        final float inputStrength = movementInput.len2();
+        final float inputStrength = movInp.len2();
         float speed = 0f;
-        if (inputStrength > 0.04f) // Deadzone 0.2^2
+        if (inputStrength >= 0.04f) // Deadzone 0.2^2
         {
             float magnitude = (float) Math.sqrt(inputStrength);
-            movementInput.scl(1f / magnitude);
             speed = player.maxSpeed * Math.min(magnitude, 1f);
         }
         mobility.setSpeed(speed);
-        mobility.setDirection(movementInput);
+        mobility.setDirection(movInp);
+        
+        if (player.protection > 0f)
+        {
+            avatar.opacity = opacityOverride;
+            player.protection = Math.max(0f, player.protection - dS);
+        }
     }
     
     
-    /*  Render  */
-    @Override
-    public void render(final float dS) {}
+    @Override public void preBatch()
+    {
+        //  Player spawn FX
+        final float dS = Gdx.graphics.getDeltaTime();
+        
+        if (opacityOverride <= PLAYER_SPAWN_FADE) opacityDirection = 1;
+        else if (opacityOverride >= 1f) opacityDirection = -1;
+        
+        opacityOverride = MathUtils.clamp(
+            opacityOverride + dS * PLAYER_SPAWN_STEP * opacityDirection,
+            PLAYER_SPAWN_FADE,
+            1f
+        );
+    }
     
     
-    /*  Post Entity Batch  */
-    @Override public void postEntityBatch() {}
+    @Override public void create() {}
+    
+    
+    @Override public void postBatch() {}
 }

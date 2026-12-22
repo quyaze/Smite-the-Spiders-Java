@@ -1,64 +1,66 @@
 package quyaze.stsj.gameplay.systems;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 
 import quyaze.stsj.core.architecture.Avatar;
 import quyaze.stsj.core.architecture.Mobility;
 import quyaze.stsj.core.architecture.Player;
-import quyaze.stsj.core.template.EWSystem;
-import quyaze.stsj.core.template.WorldContext;
-import quyaze.stsj.gameplay.GameplayWorld;
+import quyaze.stsj.core.essential.Service;
+import quyaze.stsj.core.essential.System;
+import quyaze.stsj.core.worlds.GameplayWorld;
+import quyaze.stsj.gameplay.GameplayCore;
+import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
-/** System that simulates {@link Avatar} movement. */
-public class AvatarSystem extends WorldContext<GameplayWorld> implements EWSystem
+public class AvatarSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
-    private GameplayWorld world;
+    private Vector2 screen = new Vector2();
     
     
-    /*  Create  */
-    @Override public void create()
-    {
-        world = getWorld();
-    }
+    /*  Constructor  */
+    
+    /**  */
+    public AvatarSystem() {}
     
     
-    /*  Iterate  */
     @Override
-    public void iterate(int entity)
+    public void process(Entity entity)
     {
-        Avatar avatar = world.avatarDatastore.get(entity);
-        Mobility mobility = world.mobilityDatastore.get(entity);
-        Player player = world.playerDatastore.get(entity);
+        GameplayCore core = getWorld().getGCore();
+        
+        Avatar avatar = core.avatarDatamap.get(entity.getId());
+        Mobility mobility = core.mobilityDatamap.get(entity.getId());
+        Player player = core.playerDatamap.get(entity.getId());
         
         final float dS = Gdx.graphics.getDeltaTime();
+        Vector2 pos = avatar.position;
         
-        avatar.getPosition().add(mobility.getVelocity().scl(dS));
+        if (mobility == null) return;
         
-        if (player == null) return;
+        pos.add(mobility.getVelocity().scl(dS));
         
-        /*  Keep player from going off-screen
-        */
-        avatar.getPosition().clamp(
-            MathUtils.clamp(
-                avatar.getX(),
-                0,
-                player.upperScreenBounds.x
-            ),
-            MathUtils.clamp(
-                avatar.getY(),
-                0,
-                player.upperScreenBounds.y
-            )
-        );
+        //  Prevent player from going out of the world
+        if (player != null)
+        {
+            Vector2 bnd = screen.cpy().sub(avatar.getSize());
+            pos.x = Math.clamp(avatar.getX(), 0f, bnd.x);
+            pos.y = Math.clamp(avatar.getY(), 0f, bnd.y);
+        }
     }
     
     
-    /*  Render  */
-    @Override public void render(float dS) {}
+    public void resize(int width, int height)
+    {
+        screen.set(width, height);
+    }
     
     
-    /*  Post Entity Batch  */
-    @Override public void postEntityBatch() {}
+    @Override public void create() {}
+    
+    
+    @Override public void postBatch() {}
+    
+    
+    @Override public void preBatch() {}
 }

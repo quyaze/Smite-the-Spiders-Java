@@ -1,4 +1,4 @@
-package quyaze.stsj.core.utility;
+package quyaze.stsj.core.essential;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFont
 import com.badlogic.gdx.utils.Disposable;
 
 /** Utility class for game text. */
-final public class GameText implements Disposable
+public class GameText implements Disposable
 {
     /*  Fields  */
     private FreeTypeFontGenerator regularGenerator;
@@ -17,7 +17,8 @@ final public class GameText implements Disposable
     
     
     /*  Constructor  */
-    /** Reference the viewport for font scale initialization. */
+    
+    /** New GameText. */
     public GameText()
     {
         regularGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/PirataOne-Regular.ttf"));
@@ -42,7 +43,7 @@ final public class GameText implements Disposable
     /**
      * @return Generated glyph layout with the {@code textContent}
     */
-    public GlyphLayout generateGlyphRegular(String textContent)
+    public GlyphLayout generateGlyphRegular(CharSequence textContent)
     {
         return new GlyphLayout(regular, textContent);
     }

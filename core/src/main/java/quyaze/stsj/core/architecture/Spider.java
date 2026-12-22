@@ -2,40 +2,67 @@ package quyaze.stsj.core.architecture;
 
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-import quyaze.stsj.core.template.World;
-import quyaze.stsj.core.utility.Signal;
+import quyaze.stsj.core.essential.World;
 
-/** Represents a spider. */
+/**
+ * Represents a spider.
+ * <p></p>
+ * Co-exists with its {@link Avatar} and {@link Mobility} components.
+*/
 public class Spider
 {
     /*  Fields  */
-    public Vector2 destination;
+    private Vector2 destination;
     
-    /** <hr> */
-    public Signal onThrowWeb;
+    /** Determines if the spider can throw webs */
+    public boolean activeWebs;
     
     
     /*  Constructor  */
     
-    /** Create a spider and immediately move to its destination. */
-    public Spider(World<?> world, Avatar avatar, Mobility mobility)
+    /** New spider, referencing the {@link World} and co-components. */
+    public Spider(World world, Avatar avatar, Mobility mobility)
     {
-        destination = Vector2.Zero.cpy();
-        onThrowWeb = new Signal(4);
+        destination = new Vector2();
         newPath(world, avatar, mobility);
+    }
+    
+    
+    public static float spawnWebCooldown()
+    {
+        return MathUtils.random(0.87f, 2.4f);
+    }
+    
+    
+    public static float webCooldown()
+    {
+        return MathUtils.random(1.87f, 4.6f);
+    }
+    
+    
+    /**
+     * @return A copy of the spider's destination
+     */
+    public Vector2 getDestination()
+    {
+        return destination.cpy();
     }
     
     
     /**
      * Set the spider's new path to follow.
      * <p></p>
-     * References its {@link Avatar} and {@link Mobility}.
+     * Needs its {@link Avatar} and {@link Mobility} components that it
+     * is being represented by.
     */
-    public void newPath(World<?> world, Avatar avatar, Mobility mobility)
+    public void newPath(World world, Avatar avatar, Mobility mobility)
     {
-        final float width = world.getWorldViewWidth();
-        final float height = world.getWorldViewHeight();
+        ScreenViewport viewport = world.getGameInstance().getViewport();
+        
+        final float width = viewport.getWorldWidth();
+        final float height = viewport.getWorldHeight();
         
         destination.set(
             MathUtils.random(
@@ -47,13 +74,14 @@ public class Spider
                 height - avatar.getHeight()
             )
         );
-        mobility.setDirection(destination.cpy().sub(avatar.getPosition()));
+        align(avatar, mobility);
+    }
+    
+    
+    public void align(Avatar avatar, Mobility mobility)
+    {
+        mobility.setDirection(destination.cpy().sub(avatar.position));
         mobility.setSpeed(MathUtils.random(180, 220));
         avatar.setFlippedX(mobility.getVelocityX() > 0f);
-        
-        /*  Chance for spiders to throw a web at the player when its set on
-            a new path
-        */
-        if (MathUtils.randomBoolean()) onThrowWeb.fire();
     }
 }
