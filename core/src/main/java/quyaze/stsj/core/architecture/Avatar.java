@@ -1,5 +1,6 @@
 package quyaze.stsj.core.architecture;
 
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
@@ -16,11 +17,10 @@ public class Avatar
     private TextureRegion texture;
     private Vector2 size = new Vector2();
     
+    public Color color = new Color(Color.WHITE);
+    
     /** Avatar's positional transform */
     public Vector2 position = new Vector2();
-    
-    /** Avatar's render opacity */
-    public float opacity = 1f;
     
     
     /*  Constructors  */
@@ -108,12 +108,26 @@ public class Avatar
     }
     
     
+    public float setWidth(float width)
+    {
+        position.x += (size.x - width) * 0.5f;
+        return size.x = width;
+    }
+    
+    
     /**
      * @return Avatar's world height
     */
     public float getHeight()
     {
         return size.y;
+    }
+    
+    
+    public float setHeight(float height)
+    {
+        position.y += (size.y - height) * 0.5f;
+        return size.y = height;
     }
     
     

@@ -4,13 +4,15 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Vector2;
 
-/** Represents a player. */
+/** Represents a player character. */
 public class Player
 {
     /*  Fields  */
     public Vector2 movementInput = new Vector2();
     public float maxSpeed = 600f;
     public float protection;
+    
+    public boolean isGameplayHit;
     
     private boolean[] keymap = new boolean[5];
     

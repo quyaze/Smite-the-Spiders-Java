@@ -1,5 +1,8 @@
 package quyaze.stsj.gameplay.systems;
 
+import static quyaze.stsj.gameplay.GameplayCore.SPIDER_G_HIT_PHASE;
+
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
 
 import quyaze.stsj.core.architecture.Avatar;
@@ -11,6 +14,7 @@ import quyaze.stsj.core.essential.System;
 import quyaze.stsj.core.worlds.GameplayWorld;
 import quyaze.stsj.gameplay.GameplayCore;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
+import quyaze.stsj.gameplay.GameplayState.Phase;
 
 public class SpiderSystem extends Service<GameplayWorld> implements System
 {
@@ -18,7 +22,7 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
     private boolean allowActiveWebs;
     private int spiderNo;
     
-    final private static float CHANCE = 8 * 1 / 60f;
+    final private static float CHANCE = 8f;
     
     
     /*  Constructor  */
@@ -29,20 +33,7 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
     @Override public void create()
     {
         getWorld().getGState().eventNewPhase.connect(
-            phase -> {
-                switch (phase)
-                {
-                    case ROUND: {
-                        allowActiveWebs = true;
-                        break;
-                    }
-                    case GAME_OVER: {
-                        allowActiveWebs = false;
-                        break;
-                    }
-                    default: break;
-                }
-            }
+            phase -> allowActiveWebs = (phase == Phase.ROUND)
         );
     }
     
@@ -57,22 +48,40 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
         Mobility mobility = core.mobilityDatamap.get(entity.getId());
         Spider spider = core.spiderDatamap.get(entity.getId());
         
+        final float dS = Gdx.graphics.getDeltaTime();
+        
+        if (spider.isGameplayHit)
+        {
+            avatar.color.a = Math.max(
+                avatar.color.a - dS / SPIDER_G_HIT_PHASE,
+                0f
+            );
+            avatar.setWidth(avatar.getWidth() - dS / SPIDER_G_HIT_PHASE * 0.75f * avatar.getWidth());
+            avatar.setHeight(avatar.getHeight() + dS / SPIDER_G_HIT_PHASE * 0.75f * avatar.getHeight());
+            return;
+        }
+        
         final float dist = avatar.position.dst2(spider.getDestination());
         
         if (dist < 16f)
         {
             spider.newPath(getWorld(), avatar, mobility);
         }
-        
-        spider.align(avatar, mobility);
-        
-        if (spider.activeWebs && allowActiveWebs && MathUtils.randomBoolean(CHANCE / spiderNo))
+        else
         {
-            timers.createTimer(
+            spider.align(avatar, mobility);
+        }
+        
+        if (spider.activeWebs && allowActiveWebs && MathUtils.randomBoolean(CHANCE * dS / spiderNo))
+        {
+            timers.new Timer(
                 Spider.webCooldown() * spiderNo,
                 0
             ).onCompleted.once(
-                event -> spider.activeWebs = true
+                () -> {
+                    if (spider.isGameplayHit) return;
+                    spider.activeWebs = true;
+                }
             );
             spider.activeWebs = false;
             core.spawnWeb(avatar);

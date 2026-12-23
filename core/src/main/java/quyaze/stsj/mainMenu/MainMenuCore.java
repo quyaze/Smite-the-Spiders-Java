@@ -57,15 +57,15 @@ public class MainMenuCore extends Service<MainMenuWorld>
     
     public void show()
     {
-        timerInput = getWorld().getWorldTimer().createTimer(1f, 0);
+        timerInput = getWorld().getWorldTimer().new Timer(1f, 0);
         
         timerInput.onCompleted.once(
-            event -> {
+            () -> {
                 enableInput = true;
             }
         );
         enableInput = false;
-        titleAvatar.opacity = 0f;
+        titleAvatar.color.a = 0f;
     }
     
     
@@ -105,10 +105,10 @@ public class MainMenuCore extends Service<MainMenuWorld>
     private void logic(float dS)
     {
         //  "Smite the Spiders" fade-in
-        final float opacity = titleAvatar.opacity;
+        final float opacity = titleAvatar.color.a;
         if (opacity < 1f)
         {
-            titleAvatar.opacity = Math.min(
+            titleAvatar.color.a = Math.min(
                 opacity + dS * 1.25f,
                 1f
             );
@@ -129,7 +129,7 @@ public class MainMenuCore extends Service<MainMenuWorld>
         batch.begin();
         
         backgroundAvatar.draw(batch);
-        batch.setColor(1f, 1f, 1f, titleAvatar.opacity);
+        batch.setColor(1f, 1f, 1f, titleAvatar.color.a);
         titleAvatar.draw(batch);
         batch.setColor(Color.WHITE);
         if (enableInput)

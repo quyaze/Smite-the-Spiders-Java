@@ -42,8 +42,8 @@ public class GameplayCollisionSolver extends Service<GameplayWorld>
         world.subscribe(eventCollision);
         world.subscribe(signalPostSolve);
         
-        solveTimer = world.getWorldTimer().createTimer(SOLVE_INTERVAL);
-        solveTimer.onCompleted.connect(event -> solve());
+        solveTimer = world.getWorldTimer().new Timer(SOLVE_INTERVAL);
+        solveTimer.onCompleted.connect(() -> solve());
         solveTimer.pause();
         
         getWorld().getGState().eventNewPauseState.connect(

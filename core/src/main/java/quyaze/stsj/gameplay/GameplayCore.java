@@ -44,11 +44,17 @@ public class GameplayCore extends Service<GameplayWorld>
     final static public char DMFLAG_PROJECTILE  = 1 <<   5;
     
     final public static float GAME_OVER_PHASE = 1.8f;
-    final public static float PLAYER_SPAWN_PHASE = 2f;
+    final public static float PLAYER_SPAWN_DELAY = 1.5f;
+    final public static float PLAYER_SPAWN_PHASE = 4f;
     final public static float PLAYER_SPAWN_FADE  = 0.05f;
     final public static float PLAYER_SPAWN_STEP  = (
-        (1f - PLAYER_SPAWN_FADE) / PLAYER_SPAWN_PHASE * 8
+        (1f - PLAYER_SPAWN_FADE) / PLAYER_SPAWN_PHASE * 12
     );
+    
+    final public static float SPIDER_G_HIT_PHASE = 0.2f;
+    final public static float PLAYER_G_HIT_PHASE = PLAYER_SPAWN_DELAY / 3;
+    
+    final public static float PAUSED_OPACITY = 0.2f;
     
     
     @Override
@@ -69,11 +75,11 @@ public class GameplayCore extends Service<GameplayWorld>
         if (respawnSpiders && spiderDatamap.size <= 1)
         {
             respawnSpiders = false;
-            getWorld().getWorldTimer().createTimer(
+            getWorld().getWorldTimer().new Timer(
                 MathUtils.random(0.23f, 1.87f),
                 0
             ).onCompleted.once(
-                _ -> {
+                () -> {
                     if (getWorld().getGState().isPhase(Phase.GAME_OVER)) return;
                     respawnSpiders = true;
                     spawnSpiders();
@@ -134,7 +140,7 @@ public class GameplayCore extends Service<GameplayWorld>
         avatar.setScale(
             Avatar.scaleToWorld(getWorld(), avatar)
         );
-        avatar.opacity = Float.POSITIVE_INFINITY;
+        avatar.color.a = Float.POSITIVE_INFINITY;
         
         
         final int id = engine.spawnEntity(SYSFLAGS, FLAGS_AVATAR).getId();
@@ -171,9 +177,9 @@ public class GameplayCore extends Service<GameplayWorld>
         
         avatar = new Avatar(texture, 4f);
         avatar.position.set(
-            Gdx.graphics.getWidth(),
-            Gdx.graphics.getHeight()
-        ).scl(0.5f).sub(avatar.getSize().scl(0.5f));
+            Gdx.graphics.getWidth() * 0.5f,
+            Gdx.graphics.getHeight() / 3
+        ).sub(avatar.getSize().scl(0.5f));
         
         mobility = new Mobility();
         
@@ -193,10 +199,10 @@ public class GameplayCore extends Service<GameplayWorld>
         mobilityDatamap.put(id, mobility);
         collisionDatamap.put(id, collision);
         
-        timer.createTimer(playerComp.protection, 0).onCompleted.once(
-            _ -> {
+        timer.new Timer(playerComp.protection, 0).onCompleted.once(
+            () -> {
                 collision.skipSolving = false;
-                avatar.opacity = 1f;
+                avatar.color.a = 1f;
             }
         );
     }
@@ -264,11 +270,11 @@ public class GameplayCore extends Service<GameplayWorld>
             collisionDatamap.put(id, collision);
             spiderDatamap.put(id, spider);
             
-            timer.createTimer(
+            timer.new Timer(
                 Spider.spawnWebCooldown(),
                 0
             ).onCompleted.once(
-                event -> spider.activeWebs = true
+                () -> spider.activeWebs = true
             );
         }
     }
@@ -355,7 +361,7 @@ public class GameplayCore extends Service<GameplayWorld>
         );
         
         mobility = new Mobility(
-            MathUtils.random(600, 800),
+            MathUtils.random(400, 600),
             playerAvatar.getCenter().sub(avatar.getCenter())
         );
         
@@ -379,6 +385,7 @@ public class GameplayCore extends Service<GameplayWorld>
     
     private void onGameplayHit(GameplayHit hit, Entity... entities)
     {
+        WorldTimer timer = getWorld().getWorldTimer();
         GameplayState state = getWorld().getGState();
         
         boolean hitPlayer = false;
@@ -391,14 +398,32 @@ public class GameplayCore extends Service<GameplayWorld>
             }
             
             case WEB_HIT_PLAYER: {
+                Projectile projectile = projectileDatamap.get(entities[0].getId());
+                
+                if (projectile.collateral < 1) return;
+                projectile.collateral--;
                 hitPlayer = true;
                 entities[0].destroy();
                 break;
             }
             
             case SPELL_HIT_SPIDER: {
+                //  Spell
+                Projectile projectile = projectileDatamap.get(entities[0].getId());
+                
+                //  Spider
+                Mobility mobility = mobilityDatamap.get(entities[1].getId());
+                Spider spider = spiderDatamap.get(entities[1].getId());
+                
+                if (spider.isGameplayHit || projectile.collateral < 1) return;
+                projectile.collateral--;
+                
                 entities[0].destroy();
-                entities[1].destroy();
+                mobility.setSpeed(0f);
+                spider.isGameplayHit = true;
+                timer.new Timer(SPIDER_G_HIT_PHASE, 0).onCompleted.once(
+                    () -> entities[1].destroy()
+                );
                 break;
             }
         }
@@ -419,21 +444,45 @@ public class GameplayCore extends Service<GameplayWorld>
         GameplayState state = getWorld().getGState();
         GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
         
-        playerEntity.destroy();
+        //  Player components
+        Mobility mobility = mobilityDatamap.get(playerEntity.getId());
         
-        //  Game Over
+        playerComp.isGameplayHit = true;
+        mobility.setSpeed(0f);
+        respawnSpiders = false;
+        
+        state.setPhase(Phase.IDLE);
+        collSolver.setSolverEnabled(false);
+        
+        //  Game Over?
         if (--state.lives < 1)
         {
-            respawnSpiders = false;
-            state.setPhase(Phase.GAME_OVER);
-            collSolver.setSolverEnabled(false);
-            timer.createTimer(GAME_OVER_PHASE, 0).onCompleted.once(
-                _ -> getGameInstance().goToMainMenuWorld()
+            timer.new Timer(PLAYER_G_HIT_PHASE, 0).onCompleted.once(
+                () -> {
+                    state.setPhase(Phase.GAME_OVER);
+                    playerEntity.destroy();
+                }
+            );
+            timer.new Timer(
+                PLAYER_G_HIT_PHASE + ((spiderDatamap.size > 0) ? GAME_OVER_PHASE : 0.2f),
+                0
+            ).onCompleted.once(
+                () -> getGameInstance().goToMainMenuWorld()
             );
         }
         else
         {
-            spawnPlayer();
+            timer.new Timer(PLAYER_SPAWN_DELAY, 0).onCompleted.once(
+                () -> {
+                    respawnSpiders = true;
+                    state.setPhase(Phase.ROUND);
+                    collSolver.setSolverEnabled(true);
+                    playerEntity.destroy();
+                    getWorld().getGEngine().eventEntityDestroyed.once(
+                        _ -> spawnPlayer()
+                    );
+                }
+            );
         }
     }
     
@@ -450,34 +499,27 @@ public class GameplayCore extends Service<GameplayWorld>
             projectile != null && "spell".equals(projectile.name)
         );
         
-        final boolean hasPlayer = playerDatamap.containsKey(event.otherEntity.getId());
+        final boolean hasPlayer = (
+            playerDatamap.containsKey(event.otherEntity.getId())
+        );
         
-        final boolean hasSpider = spiderDatamap.containsKey(event.entity.getId());
+        final boolean hasSpider = (
+            spiderDatamap.containsKey(event.entity.getId())
+            ||
+            spiderDatamap.containsKey(event.otherEntity.getId())
+        );
         
-        if (projectile != null && projectile.collateral < 1) return;
-        
-        if (hasWeb && hasPlayer)
-        {
-            projectile.collateral--;
-            onGameplayHit(GameplayHit.WEB_HIT_PLAYER, event.entity);
-        }
-        else if (hasSpider && hasPlayer)
-        {
-            onGameplayHit(GameplayHit.SPIDER_HIT_PLAYER);
-        }
-        else if (hasSpell && spiderDatamap.containsKey(event.otherEntity.getId()))
-        {
-            projectile.collateral--;
-            onGameplayHit(GameplayHit.SPELL_HIT_SPIDER, event.entity, event.otherEntity);
-        }
+        if (hasWeb && hasPlayer)         onGameplayHit(GameplayHit.WEB_HIT_PLAYER, event.entity);
+        else if (hasSpider && hasPlayer) onGameplayHit(GameplayHit.SPIDER_HIT_PLAYER);
+        else if (hasSpell && hasSpider)  onGameplayHit(GameplayHit.SPELL_HIT_SPIDER, event.entity, event.otherEntity);
     }
     
     
     private static enum GameplayHit
     {
-        SPELL_HIT_SPIDER    (50),
-        SPIDER_HIT_PLAYER   (-5),
-        WEB_HIT_PLAYER      (-20);
+        SPELL_HIT_SPIDER  (50),
+        SPIDER_HIT_PLAYER (-5),
+        WEB_HIT_PLAYER    (-20);
         
         public final int points;
         

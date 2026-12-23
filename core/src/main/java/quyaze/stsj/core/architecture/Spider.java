@@ -16,6 +16,9 @@ public class Spider
     /*  Fields  */
     private Vector2 destination;
     
+    
+    public boolean isGameplayHit;
+    
     /** Determines if the spider can throw webs */
     public boolean activeWebs;
     
