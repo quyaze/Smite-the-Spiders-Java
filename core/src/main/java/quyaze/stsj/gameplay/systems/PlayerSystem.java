@@ -2,6 +2,7 @@ package quyaze.stsj.gameplay.systems;
 
 import static quyaze.stsj.gameplay.GameplayCore.PLAYER_SPAWN_FADE;
 import static quyaze.stsj.gameplay.GameplayCore.PLAYER_SPAWN_STEP;
+import static quyaze.stsj.gameplay.GameplayCore.PLAYER_G_HIT_PHASE;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.math.MathUtils;
@@ -39,14 +40,29 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
         Mobility mobility = core.mobilityDatamap.get(entity.getId());
         
         final float dS = Gdx.graphics.getDeltaTime();
+        
+        if (player.isGameplayHit)
+        {
+            avatar.color.a = Math.max(
+                avatar.color.a - dS / PLAYER_G_HIT_PHASE,
+                0f
+            );
+            avatar.setWidth(avatar.getWidth() + dS / PLAYER_G_HIT_PHASE * 40);
+            avatar.setHeight(avatar.getHeight() - dS / PLAYER_G_HIT_PHASE * 10);
+            return;
+        }
+        else if (player.protection > 0f)
+        {
+            avatar.color.a = opacityOverride;
+            player.protection = Math.max(0f, player.protection - dS);
+        }
+        else avatar.color.a = 1f;
+        
         Vector2 movInp = player.movementInput;
         
         player.updateKeymap();
         
-        if (player.getSpace() >= 0.2f)
-        {
-            core.spawnSpell();
-        }
+        if (player.getSpace() >= 0.2f) core.spawnSpell();
         
         //  Gamepad controllers coming soon
         final float inputStrength = movInp.len2();
@@ -58,12 +74,6 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
         }
         mobility.setSpeed(speed);
         mobility.setDirection(movInp);
-        
-        if (player.protection > 0f)
-        {
-            avatar.opacity = opacityOverride;
-            player.protection = Math.max(0f, player.protection - dS);
-        }
     }
     
     

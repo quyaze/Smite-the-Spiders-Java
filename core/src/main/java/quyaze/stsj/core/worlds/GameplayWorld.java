@@ -55,7 +55,7 @@ public class GameplayWorld extends World
         core.render(dS);
         engine.render(dS);
         
-        if (!state.isPaused()) worldTimer.tick(dS);
+        if (!state.isPaused()) worldTimer.render(dS);
         Array<Signal> signals = signalBus.orderedItems();
         Array<Event<?>> events = eventBus.orderedItems();
         for (int i = 0; i < signals.size; i++) signals.get(i).release();

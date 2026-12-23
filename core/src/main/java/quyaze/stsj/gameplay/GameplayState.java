@@ -66,21 +66,21 @@ public class GameplayState extends Service<GameplayWorld>
     
     public boolean setPhase(Phase phase)
     {
-        /*  Idle can only change into Round
-            Round can only change into GameOver
+        /*  Idle and Round are interchangable states
+            GameOver can be set at any time
             Cannot set state if GameOver
-        */     
-        switch (this.phase)
+        */
+        switch (phase)
         {
             case IDLE: {
-                if (phase != Phase.ROUND) return false;
-                break;
+                if (isPhase(Phase.ROUND)) break;
+                return false;
             }
             case ROUND: {
-                if (phase != Phase.GAME_OVER) return false;
-                break;
+                if (isPhase(Phase.IDLE)) break;
+                return false;
             }
-            default: return false;
+            default: break;
         }
         this.phase = phase;
         eventNewPhase.fire(phase);

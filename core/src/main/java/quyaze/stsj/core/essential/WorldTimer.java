@@ -2,6 +2,7 @@ package quyaze.stsj.core.essential;
 
 import com.badlogic.gdx.utils.Array;
 
+/** */
 public class WorldTimer
 {
     /*  Fields  */
@@ -9,51 +10,11 @@ public class WorldTimer
     private boolean clear;
     
     
-    public Timer createTimer()
-    {
-        Timer timer = new Timer();
-        timers.add(timer);
-        return timer;
-    }
+    /*  Constuctor  */
+    public WorldTimer() {}
     
     
-    public Timer createTimer(float endTime)
-    {
-        if (!Float.isFinite(endTime) || endTime < 0f)
-        {
-            throw new IllegalArgumentException("'endTime' is not a positive number");
-        }
-        Timer timer = new Timer();
-        timer.endTime = endTime;
-        timers.add(timer);
-        return timer;
-    }
-    
-    
-    public Timer createTimer(int repeats)
-    {
-        Timer timer = new Timer();
-        timer.repeats = repeats;
-        timers.add(timer);
-        return timer;
-    }
-    
-    
-    public Timer createTimer(float endTime, int repeats)
-    {
-        if (!Float.isFinite(endTime) || endTime < 0f)
-        {
-            throw new IllegalArgumentException("'endTime' is not a positive number");
-        }
-        Timer timer = new Timer();
-        timer.endTime = endTime;
-        timer.repeats = repeats;
-        timers.add(timer);
-        return timer;
-    }
-    
-    
-    public void tick(float dS)
+    public void render(float dS)
     {
         for (int i = 0; i < timers.size; i++)
         {
@@ -63,7 +24,7 @@ public class WorldTimer
             timer.elapsed += dS;
             while (timer.elapsed >= timer.endTime)
             {
-                timer.onCompleted.fire(timer.repeats);
+                timer.onCompleted.fire();
                 if (timer.repeats == 0) break;
                 else timer.elapsed -= timer.endTime;
                 if (timer.repeats > 0) timer.repeats--;
@@ -77,11 +38,13 @@ public class WorldTimer
             timer.onUnpaused.release();
             timer.onCompleted.release();
             
-            if (
-                timer.repeats == 0 && timer.elapsed >= timer.endTime
-                ||
-                clear
-            )
+            if (clear)
+            {
+                timers.clear();
+                break;
+            }
+            
+            if (timer.repeats == 0 && timer.elapsed >= timer.endTime)
             {
                 timers.removeIndex(i);
                 timer.onPaused.disconnectAll();
@@ -93,13 +56,13 @@ public class WorldTimer
     }
     
     
-    public void clearTimers()
+    public void clear()
     {
         clear = true;
     }
     
     
-    public static class Timer
+    public class Timer
     {
         /*  Fields  */
         private float elapsed, endTime = 1f;
@@ -107,7 +70,7 @@ public class WorldTimer
         private boolean paused;
         
         /** */
-        public Event<Integer> onCompleted = new Event<>();
+        public Signal onCompleted = new Signal();
         
         /** */
         public Signal onPaused = new Signal();
@@ -116,7 +79,43 @@ public class WorldTimer
         public Signal onUnpaused = new Signal();
         
         
-        private Timer() {}
+        /*  Constructor  */
+        
+        
+        public Timer()
+        {
+            timers.add(this);
+        }
+        
+        
+        public Timer(float endTime)
+        {
+            if (!Float.isFinite(endTime) || endTime < 0f)
+            {
+                throw new IllegalArgumentException("'endTime' is not a positive number");
+            }
+            this();
+            this.endTime = endTime;
+        }
+        
+        
+        public Timer(int repeats)
+        {
+            this();
+            this.repeats = Math.max(-1, repeats);
+        }
+        
+        
+        public Timer(float endTime, int repeats)
+        {
+            if (!Float.isFinite(endTime) || endTime < 0f)
+            {
+                throw new IllegalArgumentException("'endTime' is not a positive number");
+            }
+            this();
+            this.endTime = endTime;
+            this.repeats = Math.max(-1, repeats);
+        }
         
         
         public float getElapsed()

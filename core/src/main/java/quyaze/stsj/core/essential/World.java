@@ -60,50 +60,30 @@ public abstract class World implements Screen
     
     public WorldTimer getWorldTimer()
     {
-        if (worldTimer == null)
-        {
-            throw new IllegalStateException("a World did not initialize the WorldTimer");
-        }
         return worldTimer;
     }
     
     
     public void subscribe(Signal signal)
     {
-        if (signalBus == null)
-        {
-            throw new IllegalStateException("a World did not initialize the Signal bus");
-        }
         signalBus.add(signal);
     }
     
     
     public void subscribe(Event<?> event)
     {
-        if (eventBus == null)
-        {
-            throw new IllegalStateException("a World did not initialize the Event bus");
-        }
         eventBus.add(event);
     }
     
     
     public void unsubscribe(Signal signal)
     {
-        if (signalBus == null)
-        {
-            throw new IllegalStateException("a World did not initialize the Signal bus");
-        }
         signalBus.remove(signal);
     }
     
     
     public void unsubscribe(Event<?> event)
     {
-        if (eventBus == null)
-        {
-            throw new IllegalStateException("a World did not initialize the Event bus");
-        }
         eventBus.remove(event);
     }
     
