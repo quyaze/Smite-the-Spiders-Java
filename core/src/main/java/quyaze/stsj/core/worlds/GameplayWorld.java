@@ -67,6 +67,7 @@ public class GameplayWorld extends World
     public void resize(int width, int height)
     {
         getGameInstance().getViewport().update(width, height, true);
+        core.resize(width, height);
         engine.resize(width, height);
     }
     

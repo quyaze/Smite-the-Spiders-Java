@@ -22,6 +22,8 @@ public class DrawSystem extends Service<GameplayWorld> implements System
     /*  Fields  */
     private float gameOverOpacity;
     
+    final public static float PAUSED_OPACITY = 0.2f;
+    
     
     /*  Constructor  */
     
@@ -49,13 +51,15 @@ public class DrawSystem extends Service<GameplayWorld> implements System
         Avatar avatar = core.avatarDatamap.get(entity.getId());
         
         SpriteBatch batch = getGameInstance().getBatch();
+        Color color = avatar.color.cpy();
         
-        if (state.isPhase(Phase.GAME_OVER) && Float.isFinite(avatar.color.a))
+        if (Float.isFinite(color.a))
         {
-            avatar.color.a = gameOverOpacity;
+            if (state.isPhase(Phase.GAME_OVER)) color.a = gameOverOpacity;
+            else if (state.isPaused()) color.a *= PAUSED_OPACITY;
         }
         
-        batch.setColor(avatar.color);
+        batch.setColor(color);
         avatar.draw(batch);
         batch.setColor(Color.WHITE);
     }
