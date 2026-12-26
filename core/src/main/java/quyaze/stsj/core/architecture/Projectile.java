@@ -4,14 +4,13 @@ package quyaze.stsj.core.architecture;
 public class Projectile
 {
     /*  Fields  */
-    public int collateral = 1;
     
+    /** Counter for how many collisions the projectile can take */
+    public int collateral = 1;
     
     /**  Name of the projectile  */
     public String name;
     
-    
-    /*  Constructor  */
     
     /** New projectile with a {@code name}. */
     public Projectile(String name)

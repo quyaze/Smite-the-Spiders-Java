@@ -8,45 +8,64 @@ import com.badlogic.gdx.math.Vector2;
 public class Player
 {
     /*  Fields  */
-    public Vector2 movementInput = new Vector2();
-    public float maxSpeed = 600f;
-    public float protection;
-    
-    public boolean isGameplayHit;
-    
     private boolean[] keymap = new boolean[5];
     
+    /** Movement input mapping */
+    public Vector2 movementInput = new Vector2();
     
-    /*  Constructors  */
+    /* Misc */
+    public float protection, maxSpeed = 600f;
+    public boolean isGameplayHit;
+    
     
     /** New Player. */
     public Player() {}
     
     
+    /**
+     * Get move-up value.
+     * @return
+    */
     public float getMoveUp()
     {
         return keymap[0] ? 1f : 0f;
     }
     
     
+    /**
+     * Get move-right value.
+     * @return
+    */
     public float getMoveRight()
     {
         return keymap[1] ? 1f : 0f;
     }
     
     
+    /**
+     * Get move-down value.
+     * @return
+    */
     public float getMoveDown()
     {
         return keymap[2] ? 1f : 0f;
     }
     
     
+    /**
+     * Get move-left value.
+     * @return
+    */
     public float getMoveLeft()
     {
         return keymap[3] ? 1f : 0f;
     }
     
     
+    /**
+     * Get spacebar value.
+     * @return
+    */
     public float getSpace()
     {
         return keymap[4] ? 1f : 0f;

@@ -8,18 +8,21 @@ public class GameplayState extends Service<GameplayWorld>
 {
     /*  Fields  */
     private boolean paused = true;
-    public int score, lives;
+    private int score, lives;
     private Phase phase = Phase.IDLE;
     
+    /** Event for pausing or unpausing */
     public Event<Boolean> eventNewPauseState = new Event<>();
+    
+    /** Event for new gameplay phase */
     public Event<Phase> eventNewPhase        = new Event<>();
     
     
-    /*  Constructor  */
-    
+    /** New GameplayState. */
     public GameplayState() {}
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -30,24 +33,68 @@ public class GameplayState extends Service<GameplayWorld>
     }
     
     
+    /**
+     * @return Game score
+    */
+    public int getScore()
+    {
+        return score;
+    }
+    
+    
+    /**
+     * Add {@code points} to the player score.
+     * @param score
+     */
+    public void updateScore(int points)
+    {
+        this.score += score;
+    }
+    
+    
+    /**
+     * Lose a life.
+     * @return Amount of lives remaining
+    */
+    public int loseLife()
+    {
+        return lives--;
+    }
+    
+    
+    /**
+     * @return Current gameplay {@link Phase}
+    */
     public Phase getPhase()
     {
         return phase;
     }
     
     
+    /**
+     * @return Is gameplay paused?
+    */
     public boolean isPaused()
     {
         return paused;
     }
     
     
+    /**
+     * @param phase
+     * @return Whether the current gameplay phase matches the given {@code phase}
+    */
     public boolean isPhase(Phase phase)
     {
         return phase == this.phase;
     }
     
     
+    /**
+     * Set the pause state of the game.
+     * @param paused
+     * @return Successful; game was not already paused
+    */
     public boolean setGamePaused(boolean paused)
     {
         if (paused == this.paused) return false;
@@ -57,6 +104,10 @@ public class GameplayState extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Toggle the pause state of the game.
+     * @return New paused state
+    */
     public boolean toggleGamePaused()
     {
         setGamePaused(!paused);
@@ -64,6 +115,11 @@ public class GameplayState extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Set a new gameplay {@link Phase}.
+     * @param phase
+     * @return Successful change
+    */
     public boolean setPhase(Phase phase)
     {
         /*  Idle and Round are interchangable states
@@ -88,6 +144,7 @@ public class GameplayState extends Service<GameplayWorld>
     }
     
     
+    /** Refresh game statistics. */
     public void newGame()
     {
         phase = Phase.IDLE;
@@ -96,6 +153,9 @@ public class GameplayState extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Represents phases of gameplay.
+    */
     public static enum Phase
     {
         IDLE, ROUND, GAME_OVER

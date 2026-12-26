@@ -2,7 +2,10 @@ package quyaze.stsj.core.essential;
 
 import com.badlogic.gdx.utils.Array;
 
-/** */
+/**
+ * Represents a manager for {@link Timer Timers}. Functions by
+ * ticking through the render pass instead of scheduling.
+*/
 public class WorldTimer
 {
     /*  Fields  */
@@ -10,10 +13,14 @@ public class WorldTimer
     private boolean clear;
     
     
-    /*  Constuctor  */
+    /** New WorldTimer. */
     public WorldTimer() {}
     
     
+    /**
+     * Tick all timers.
+     * @param dS
+    */
     public void render(float dS)
     {
         for (int i = 0; i < timers.size; i++)
@@ -56,12 +63,16 @@ public class WorldTimer
     }
     
     
+    /** Clear all timers. */
     public void clear()
     {
         clear = true;
     }
     
     
+    /**
+     * Represents an individual timer.
+    */
     public class Timer
     {
         /*  Fields  */
@@ -69,25 +80,27 @@ public class WorldTimer
         private int repeats = -1;
         private boolean paused;
         
-        /** */
+        /** Signal for timer completion */
         public Signal onCompleted = new Signal();
         
-        /** */
+        /** Signal for timer paused */
         public Signal onPaused = new Signal();
         
-        /** */
+        /** Signal for timer unpaused */
         public Signal onUnpaused = new Signal();
         
         
-        /*  Constructor  */
-        
-        
+        /** New timer for 1 second that repeats forever. */
         public Timer()
         {
             timers.add(this);
         }
         
-        
+        /**
+         * New timer for the duration of {@code endTime} that repeats
+         * forever.
+         * @param endTime
+        */
         public Timer(float endTime)
         {
             if (!Float.isFinite(endTime) || endTime < 0f)
@@ -98,7 +111,10 @@ public class WorldTimer
             this.endTime = endTime;
         }
         
-        
+        /**
+         * New timer for 1 second that repeats finitely.
+         * @param repeats - number of times to reset the timer after completing
+        */
         public Timer(int repeats)
         {
             this();
@@ -106,6 +122,12 @@ public class WorldTimer
         }
         
         
+        /**
+         * New timer for the duration of {@code endTime} and repeats
+         * finitely.
+         * @param endTime
+         * @param repeats - number of times to reset the timer after completing
+        */
         public Timer(float endTime, int repeats)
         {
             if (!Float.isFinite(endTime) || endTime < 0f)
@@ -118,30 +140,46 @@ public class WorldTimer
         }
         
         
+        /**
+         * @return Timer's elapsed time
+        */
         public float getElapsed()
         {
             return elapsed;
         }
         
         
+        /**
+         * @return Remaining time until timer is completed
+        */
         public float getTimeRemaining()
         {
             return endTime - elapsed;
         }
         
         
+        /**
+         * @return Number of times left to repeat the timer. {@code -1} repeats infinitely
+        */
         public int getRepeatsLeft()
         {
             return repeats;
         }
         
         
+        /**
+         * @return Is timer paused
+        */
         public boolean isPaused()
         {
             return paused;
         }
         
         
+        /**
+         * Pause the timer.
+         * @return Timer was not already paused
+        */
         public boolean pause()
         {
             if (paused) return false;
@@ -151,6 +189,10 @@ public class WorldTimer
         }
         
         
+        /**
+         * Unpause the timer.
+         * @return Timer was not already unpaused
+        */
         public boolean unpause()
         {
             if (!paused) return false;

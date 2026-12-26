@@ -17,13 +17,12 @@ public class Avatar
     private TextureRegion texture;
     private Vector2 size = new Vector2();
     
+    /** Avatar's {@link Color} */
     public Color color = new Color(Color.WHITE);
     
     /** Avatar's positional transform */
     public Vector2 position = new Vector2();
     
-    
-    /*  Constructors  */
     
     /** Base avatar with texture. */
     public Avatar(TextureRegion texture)
@@ -108,10 +107,14 @@ public class Avatar
     }
     
     
-    public float setWidth(float width)
+    /**
+     * Set the world width of the Avatar.
+     * @param width
+    */
+    public void setWidth(float width)
     {
         position.x += (size.x - width) * 0.5f;
-        return size.x = width;
+        size.x = width;
     }
     
     
@@ -124,10 +127,14 @@ public class Avatar
     }
     
     
-    public float setHeight(float height)
+    /**
+     * Set the world height of the Avatar.
+     * @param height
+    */
+    public void setHeight(float height)
     {
         position.y += (size.y - height) * 0.5f;
-        return size.y = height;
+        size.y = height;
     }
     
     
@@ -198,7 +205,7 @@ public class Avatar
     /**
      * Draw the Avatar's texture.
      * @param batch - use {@link quyaze.stsj.SmiteTheSpiders#getBatch() game's batch}
-     */
+    */
     public void draw(SpriteBatch batch)
     {
         batch.draw(texture, getX(), getY(), size.x, size.y);
@@ -225,18 +232,31 @@ public class Avatar
     }
     
     
+    /**
+     * @return Avatar's center coordinate
+    */
     public Vector2 getCenter()
     {
         return getSize().scl(0.5f).add(position);
     }
     
     
+    /**
+     * Center this Avatar to the given {@code avatar}.
+     * @param avatar
+    */
     public void centerToAvatar(Avatar avatar)
     {
         position.add(avatar.getCenter().sub(getCenter()));
     }
     
     
+    /**
+     * Scale the {@code avatar} to fill the {@code world} on-screen.
+     * @param world
+     * @param avatar
+     * @return
+    */
     public static float scaleToWorld(World world, Avatar avatar)
     {
         ScreenViewport viewport = world.getGameInstance().getViewport();

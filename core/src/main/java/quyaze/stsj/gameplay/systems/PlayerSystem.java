@@ -17,6 +17,9 @@ import quyaze.stsj.core.worlds.GameplayWorld;
 import quyaze.stsj.gameplay.GameplayCore;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
+/**
+ * {@link System} for the {@link Player}.
+*/
 public class PlayerSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
@@ -24,12 +27,11 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
     private int opacityDirection = -1;
     
     
-    /*  Constructor  */
-    
-    /**  */
+    /** New PlayerSystem */
     public PlayerSystem() {}
     
     
+    /*  Process  */
     @Override
     public void process(Entity entity)
     {
@@ -81,6 +83,7 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Pre Batch  */
     @Override public void preBatch()
     {
         //  Player spawn FX
@@ -97,8 +100,10 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Create  */
     @Override public void create() {}
     
     
+    /*  Post Batch  */
     @Override public void postBatch() {}
 }

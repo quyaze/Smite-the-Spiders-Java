@@ -19,6 +19,7 @@ import quyaze.stsj.core.essential.Service;
 import quyaze.stsj.core.essential.WorldTimer.Timer;
 import quyaze.stsj.core.worlds.MainMenuWorld;
 
+/** Core framework of the main menu. */
 public class MainMenuCore extends Service<MainMenuWorld>
 {
     /*  Fields  */
@@ -30,9 +31,11 @@ public class MainMenuCore extends Service<MainMenuWorld>
     private Timer timerInput;
     
     
+    /** New MainMenuCore */
     public MainMenuCore() {}
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -47,6 +50,10 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /**
+     * Render pass
+     * @param dS
+    */
     public void render(float dS)
     {
         if (!input()) return;
@@ -55,6 +62,7 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /** 'Show' pass. */
     public void show()
     {
         timerInput = getWorld().getWorldTimer().new Timer(1f, 0);
@@ -69,6 +77,11 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /**
+     * Resize pass
+     * @param width
+     * @param height
+    */
     public void resize(int width, int height)
     {
         backgroundAvatar.setScale(
@@ -86,6 +99,7 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /*  Input  */
     private boolean input()
     {
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))
@@ -102,6 +116,7 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /*  Logic  */
     private void logic(float dS)
     {
         //  "Smite the Spiders" fade-in
@@ -116,6 +131,7 @@ public class MainMenuCore extends Service<MainMenuWorld>
     }
     
     
+    /*  Draw  */
     private void draw()
     {
         SmiteTheSpiders gameInst = getGameInstance();

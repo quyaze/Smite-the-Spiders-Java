@@ -23,6 +23,9 @@ import quyaze.stsj.gameplay.GameplayEngine.Entity;
 import quyaze.stsj.gameplay.GameplayState.Phase;
 import quyaze.stsj.gameplay.events.EventCollision;
 
+/**
+ * The core framework for gameplay.
+*/
 public class GameplayCore extends Service<GameplayWorld>
 {
     /*  Fields  */
@@ -33,12 +36,12 @@ public class GameplayCore extends Service<GameplayWorld>
     private GlyphLayout subtitlePaused;
     private Vector2 subtitlePos = new Vector2();
     
-    public IntMap<Player> playerDatamap         = new IntMap<>(4);
-    public IntMap<Avatar> avatarDatamap         = new IntMap<>(32);
-    public IntMap<Mobility> mobilityDatamap     = new IntMap<>(32);
-    public IntMap<Collision> collisionDatamap   = new IntMap<>(32);
-    public IntMap<Spider> spiderDatamap         = new IntMap<>(4);
-    public IntMap<Projectile> projectileDatamap = new IntMap<>(32);
+    /** Datamap for {@link Player} components     */ public IntMap<Player> playerDatamap         = new IntMap<>(4);
+    /** Datamap for {@link Avatar} components     */ public IntMap<Avatar> avatarDatamap         = new IntMap<>(32);
+    /** Datamap for {@link Mobility} components   */ public IntMap<Mobility> mobilityDatamap     = new IntMap<>(32);
+    /** Datamap for {@link Collision} components  */ public IntMap<Collision> collisionDatamap   = new IntMap<>(32);
+    /** Datamap for {@link Spider} components     */ public IntMap<Spider> spiderDatamap         = new IntMap<>(4);
+    /** Datamap for {@link Projectile} components */ public IntMap<Projectile> projectileDatamap = new IntMap<>(32);
     
     final static public char FLAGS_PLAYER       = 1;
     final static public char FLAGS_AVATAR       = 1 << 1;
@@ -60,10 +63,11 @@ public class GameplayCore extends Service<GameplayWorld>
     final public static float PLAYER_G_HIT_PHASE = PLAYER_SPAWN_DELAY / 3;
     
     
-    /*  Constructor  */
+    /** New GameplayCore. */
     public GameplayCore() {}
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -81,6 +85,10 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Render pass.
+     * @param dS
+    */
     public void render(float dS)
     {
         if (respawnSpiders && spiderDatamap.size <= 1)
@@ -447,7 +455,7 @@ public class GameplayCore extends Service<GameplayWorld>
         
         if (hitPlayer && playerComp.protection > 0f) return;
         
-        state.score += hit.points;
+        state.updateScore(hit.points);
         
         if (hitPlayer) onHitPlayer();
     }
@@ -472,7 +480,7 @@ public class GameplayCore extends Service<GameplayWorld>
         collSolver.setSolverEnabled(false);
         
         //  Game Over?
-        if (--state.lives < 1)
+        if (state.loseLife() < 1)
         {
             timer.new Timer(PLAYER_G_HIT_PHASE, 0).onCompleted.once(
                 () -> {

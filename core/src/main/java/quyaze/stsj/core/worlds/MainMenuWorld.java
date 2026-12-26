@@ -8,13 +8,14 @@ import quyaze.stsj.core.essential.World;
 import quyaze.stsj.core.essential.WorldTimer;
 import quyaze.stsj.mainMenu.MainMenuCore;
 
+/**
+ * {@link World} for the main menu.
+*/
 public class MainMenuWorld extends World
 {
     /*  Fields  */
     private MainMenuCore core;
     
-    
-    /*  Constructor  */
     
     /** New GameplayWorld. */
     public MainMenuWorld()
@@ -25,6 +26,7 @@ public class MainMenuWorld extends World
     }
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -32,6 +34,7 @@ public class MainMenuWorld extends World
     }
     
     
+    /*  Render  */
     @Override
     public void render(float dS)
     {
@@ -45,6 +48,7 @@ public class MainMenuWorld extends World
     }
     
     
+    /*  Resize  */
     @Override
     public void resize(int width, int height)
     {
@@ -53,6 +57,7 @@ public class MainMenuWorld extends World
     }
     
     
+    /*  CrShoweate  */
     @Override
     public void show()
     {
@@ -60,18 +65,18 @@ public class MainMenuWorld extends World
     }
     
     
-    @Override
-    public void hide() {}
+    /*  Hide  */
+    @Override public void hide() {}
     
     
-    @Override
-    public void resume() {}
+    /*  Create  */
+    @Override public void resume() {}
     
     
-    @Override
-    public void pause() {}
+    /*  Pause  */
+    @Override public void pause() {}
     
     
-    @Override
-    public void dispose() {}
+    /*  Dispose  */
+    @Override public void dispose() {}
 }

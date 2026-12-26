@@ -31,9 +31,7 @@ final public class SmiteTheSpiders implements ApplicationListener
     private World world;
     
     
-    /*  Constructor  */
-    
-    /** New game instance. */
+    /** New Smite the Spiders game. */
     public SmiteTheSpiders()
     {
         if (lock)

@@ -12,6 +12,9 @@ import quyaze.stsj.gameplay.GameplayCore;
 import quyaze.stsj.gameplay.GameplayEngine;
 import quyaze.stsj.gameplay.GameplayState;
 
+/**
+ * {@link World} for the gameplay.
+*/
 public class GameplayWorld extends World
 {
     /*  Fields  */
@@ -20,8 +23,6 @@ public class GameplayWorld extends World
     private GameplayState state;
     private GameplayCollisionSolver collSolver;
     
-    
-    /*  Constructor  */
     
     /** New GameplayWorld. */
     public GameplayWorld()
@@ -39,6 +40,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -49,6 +51,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Render  */
     @Override
     public void render(float dS)
     {
@@ -63,6 +66,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Resize  */
     @Override
     public void resize(int width, int height)
     {
@@ -72,6 +76,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Show  */
     @Override
     public void show()
     {
@@ -79,6 +84,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Hide  */
     @Override
     public void hide()
     {
@@ -86,6 +92,7 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Pause  */
     @Override
     public void pause()
     {
@@ -93,30 +100,44 @@ public class GameplayWorld extends World
     }
     
     
+    /*  Resume  */
     @Override public void resume() {}
     
     
+    /*  Dispose  */
     @Override public void dispose() {}
     
     
+    /**
+     * @return Dedicate {@link GameplayEngine}
+    */
     public GameplayEngine getGEngine()
     {
         return engine;
     }
     
     
+    /**
+     * @return Dedicate {@link GameplayCore}
+    */
     public GameplayCore getGCore()
     {
         return core;
     }
     
     
+    /**
+     * @return Dedicate {@link GameplayState}
+    */
     public GameplayState getGState()
     {
         return state;
     }
     
     
+    /**
+     * @return Dedicate {@link GameplayCollisionSolver}
+    */
     public GameplayCollisionSolver getGCollisionSolver()
     {
         return collSolver;

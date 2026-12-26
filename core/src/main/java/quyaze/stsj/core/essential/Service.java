@@ -11,7 +11,7 @@ public abstract class Service<T extends World>
     private T world;
     
     
-    /*  Constructor  */
+    /** New Service. */
     protected Service() {}
     
     

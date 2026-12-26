@@ -16,14 +16,12 @@ public class Spider
     /*  Fields  */
     private Vector2 destination;
     
-    
-    public boolean isGameplayHit;
-    
     /** Determines if the spider can throw webs */
     public boolean activeWebs;
     
+    /* Misc */
+    public boolean isGameplayHit;
     
-    /*  Constructor  */
     
     /** New spider, referencing the {@link World} and co-components. */
     public Spider(World world, Avatar avatar, Mobility mobility)
@@ -33,12 +31,18 @@ public class Spider
     }
     
     
+    /**
+     * @return Random cooldown before the spider can throw a web after spawning
+    */
     public static float spawnWebCooldown()
     {
         return MathUtils.random(0.87f, 2.4f);
     }
     
     
+    /**
+     * @return Random cooldown before the spider can throw a web after respawning
+    */
     public static float webCooldown()
     {
         return MathUtils.random(1.87f, 4.6f);
@@ -47,7 +51,7 @@ public class Spider
     
     /**
      * @return A copy of the spider's destination
-     */
+    */
     public Vector2 getDestination()
     {
         return destination.cpy();
@@ -81,6 +85,11 @@ public class Spider
     }
     
     
+    /**
+     * Ensures the spider is travelling to the destination.
+     * @param avatar
+     * @param mobility
+    */
     public void align(Avatar avatar, Mobility mobility)
     {
         mobility.setDirection(destination.cpy().sub(avatar.position));
