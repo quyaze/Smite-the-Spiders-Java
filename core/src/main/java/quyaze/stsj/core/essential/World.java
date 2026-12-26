@@ -18,8 +18,6 @@ public abstract class World implements Screen
     protected OrderedSet<Event<?>> eventBus = new OrderedSet<>(8);
     
     
-    /*  Constructors  */
-    
     /** New World. */
     protected World()
     {
@@ -58,30 +56,49 @@ public abstract class World implements Screen
     }
     
     
+    /**
+     * @return {@link WorldTimer} utility
+    */
     public WorldTimer getWorldTimer()
     {
         return worldTimer;
     }
     
     
+    /**
+     * Subscribe to the {@link #signalBus signal} bus.
+     * @param signal
+    */
     public void subscribe(Signal signal)
     {
         signalBus.add(signal);
     }
     
     
+    /**
+     * Subscribe to the {@link #eventBus event} bus.
+     * @param event
+    */
     public void subscribe(Event<?> event)
     {
         eventBus.add(event);
     }
     
     
+    /**
+     * Unsubcribe from the {@link #signalBus signal} bus.
+     * @param signal
+    */
     public void unsubscribe(Signal signal)
     {
         signalBus.remove(signal);
     }
     
     
+    /**
+     * Unsubscribe from the {@link #eventBus event} bus.
+     * @param event
+    */
     public void unsubscribe(Event<?> event)
     {
         eventBus.remove(event);

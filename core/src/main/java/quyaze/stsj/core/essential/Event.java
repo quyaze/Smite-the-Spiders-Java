@@ -15,15 +15,14 @@ public class Event<T> extends Ring
     private Argument<T> headArg, tailArg;
     
     
-    public boolean active = true;
-    
-    
-    /*  Constructor  */
-    
     /** New Event. */
     public Event() {}
     
     
+    /**
+     * Fire the event with the {@code argument}.
+     * @param argument
+    */
     public void fire(T argument)
     {
         Argument<T> newArg = new Argument<>(argument);
@@ -33,6 +32,10 @@ public class Event<T> extends Ring
     }
     
     
+    /**
+     * Release all pending {@link #fire(Object)} calls. Useful for
+     * deferred events.
+    */
     @SuppressWarnings("unchecked")
     public void release()
     {
@@ -54,12 +57,24 @@ public class Event<T> extends Ring
     }
     
     
+    /**
+     * Connect to the event with a {@code callback}.
+     * @param callback
+     * @return Binded {@link Connection}
+    */
     public Connection<T> connect(Callback<T> callback)
     {
         return connect(callback, false);
     }
     
     
+    /**
+     * Connect and listen to the event only once.
+     * <p></p>
+     * After the event fires, the Connection will be ignored.
+     * @param callback
+     * @return Binded {@link Connection}
+    */
     public Connection<T> once(Callback<T> callback)
     {
         return connect(callback, true);
@@ -70,8 +85,8 @@ public class Event<T> extends Ring
      * Bind a new {@link Connection} to the event.
      * @param callback - dispatched lambda when the Connection is fired
      * @param once - for {@link Connection#once}
-     * @return Binded Connection
-     */
+     * @return Binded {@link Connection}
+    */
     public Connection<T> connect(Callback<T> callback, boolean once)
     {
         Connection<T> connection = new Connection<>(callback, once);
@@ -81,7 +96,7 @@ public class Event<T> extends Ring
     
     
     /**
-     * Append the {@code connection} to the Event.
+     * Add a {@code connection} to the Event.
      * @param connection
     */
     public void connect(Connection<T> connection)
@@ -126,7 +141,7 @@ public class Event<T> extends Ring
         public boolean once;
         
         
-        private Connection(Callback<T> callback, boolean once)
+                private Connection(Callback<T> callback, boolean once)
         {
             this.callback = callback;
             this.once = once;
@@ -144,6 +159,7 @@ public class Event<T> extends Ring
     }
     
     
+    /*  Argument  */
     private static class Argument<T>
     {
         private T arg;

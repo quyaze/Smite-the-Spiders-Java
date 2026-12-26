@@ -11,6 +11,9 @@ import quyaze.stsj.core.worlds.GameplayWorld;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 import quyaze.stsj.gameplay.events.EventCollision;
 
+/**
+ * Gameplay collision solver to handle collisions.
+*/
 public class GameplayCollisionSolver extends Service<GameplayWorld>
 {
     /*  Fields  */
@@ -19,15 +22,12 @@ public class GameplayCollisionSolver extends Service<GameplayWorld>
     
     final private static float SOLVE_INTERVAL = 1 / 48f;
     
-    
+    /** Event for a collision occurrence */
     public Event<EventCollision> eventCollision = new Event<>();
     
-    
+    /** Signal for solving completion in {@link #solve()} */
     public Signal signalPostSolve = new Signal();
     
-    
-    
-    /*  Constructor  */
     
     /** New collision solver. */
     public GameplayCollisionSolver() {}
@@ -52,6 +52,10 @@ public class GameplayCollisionSolver extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Enable or disable the collision solver.
+     * @param enabled
+    */
     public void setSolverEnabled(boolean enabled)
     {
         if (enabled != solveTimer.isPaused()) return;
@@ -60,6 +64,7 @@ public class GameplayCollisionSolver extends Service<GameplayWorld>
     }
     
     
+    /*  Solve  */
     private void solve()
     {
         if (entities == null)
@@ -104,6 +109,12 @@ public class GameplayCollisionSolver extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Reference the entities to iterate over during collision solving.
+     * <p></p>
+     * @see {@link quyaze.stsj.gameplay.systems.CollisionSystem#create() CollisionSystem.create()}
+     * @param entities
+    */
     public void setTargetEntities(Array<Entity> entities)
     {
         this.entities = entities;

@@ -12,9 +12,11 @@ import quyaze.stsj.core.essential.System;
 import quyaze.stsj.core.worlds.GameplayWorld;
 import quyaze.stsj.gameplay.GameplayCollisionSolver;
 import quyaze.stsj.gameplay.GameplayCore;
-import quyaze.stsj.gameplay.GameplayEngine;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
+/**
+ * {@link System} for {@link Collision Collision}.
+*/
 public class CollisionSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
@@ -23,13 +25,13 @@ public class CollisionSystem extends Service<GameplayWorld> implements System
     private Rectangle screen                        = new Rectangle();
     
     
-    /*  Constructor  */
-    
-    /** Reference the {@link GameplayEngine}. */
+    /** New CollisionSystem. */
     public CollisionSystem() {}
     
     
-    @Override public void create()
+    /*  Create  */
+    @Override
+    public void create()
     {
         GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
         
@@ -43,6 +45,7 @@ public class CollisionSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Process  */
     @Override
     public void process(Entity entity)
     {
@@ -77,6 +80,11 @@ public class CollisionSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /**
+     * Resize pass.
+     * @param width
+     * @param height
+    */
     public void resize(int width, int height)
     {
         ScreenViewport viewport = getGameInstance().getViewport();
@@ -87,8 +95,10 @@ public class CollisionSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Post Batch  */
     @Override public void postBatch() {}
     
     
+    /*  Pre Batch  */
     @Override public void preBatch() {}
 }

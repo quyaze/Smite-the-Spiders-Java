@@ -20,6 +20,10 @@ import quyaze.stsj.gameplay.systems.DrawSystem;
 import quyaze.stsj.gameplay.systems.PlayerSystem;
 import quyaze.stsj.gameplay.systems.SpiderSystem;
 
+/**
+ * Gameplay engine. Manages and delegates {@link Entity Entities}
+ * to {@link System} for input, logic, rendering, and gameplay.
+*/
 public class GameplayEngine extends Service<GameplayWorld>
 {
     /*  Fields  */
@@ -31,15 +35,24 @@ public class GameplayEngine extends Service<GameplayWorld>
     private SpiderSystem spiderSystem       = new SpiderSystem();
     private DrawSystem drawSystem           = new DrawSystem();
     
-    
+    /** Event for entity ID reassignment */
     public Event<EventEntityChanged> eventEntityChanged = new Event<>();
-    public Event<Integer> eventEntityDestroyed          = new Event<>();
-    public Signal signalPostEngine                      = new Signal();
+    
+    /** Event for when an entity is removed from the engine */
+    public Event<Integer> eventEntityDestroyed = new Event<>();
+    
+    /**
+     * Signal for when the engine finishes its logic and iteration over all entities
+     * @see {@link #render(float)}
+    */
+    public Signal signalPostEngine = new Signal();
     
     
+    /** New GameplayEngine. */
     public GameplayEngine() {}
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -57,6 +70,7 @@ public class GameplayEngine extends Service<GameplayWorld>
     }
     
     
+    /*  Render  */
     @SuppressWarnings("unchecked")
     public void render(float dS)
     {
@@ -151,12 +165,18 @@ public class GameplayEngine extends Service<GameplayWorld>
     }
     
     
+    /** Clear the engine of all entities. */
     public void clear()
     {
         entities.clear();
     }
     
     
+    /**
+     * Resize pass.
+     * @param width
+     * @param height
+    */
     public void resize(int width, int height)
     {
         avatarSystem.resize(width, height);
@@ -164,6 +184,15 @@ public class GameplayEngine extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Spawn a new entity in the engine.
+     * <p></p>
+     * The flags represent the subscription of the entity to different
+     * {@link System Systems}.
+     * @param sysflags
+     * @param dmflags
+     * @return The created {@link Entity}
+    */
     public Entity spawnEntity(char sysflags, char dmflags)
     {
         Entity newEntity = new Entity(entities.size, sysflags, dmflags);
@@ -172,6 +201,7 @@ public class GameplayEngine extends Service<GameplayWorld>
     }
     
     
+    /*  Input  */
     private boolean input()
     {
         GameplayState state = getWorld().getGState();
@@ -193,6 +223,7 @@ public class GameplayEngine extends Service<GameplayWorld>
     }
     
     
+    /** Represents an entity within {@link GameplayEngine}. */
     public static class Entity
     {
         private int id;
@@ -202,7 +233,7 @@ public class GameplayEngine extends Service<GameplayWorld>
         { this.id = id; this.sysflags = sysflags; this.dmflags = dmflags; }
         /** Request that the entity should be destroyed. */
         public void destroy() { debris = true; }
-        /** Get the entity id. */
+        /** @return Entity's Id */
         public int getId() { return id; }
     }
 }

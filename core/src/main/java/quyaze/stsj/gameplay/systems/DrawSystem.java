@@ -17,20 +17,22 @@ import quyaze.stsj.gameplay.GameplayState;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 import quyaze.stsj.gameplay.GameplayState.Phase;
 
+/**
+ * {@link System} for drawing and rendering.
+*/
 public class DrawSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
     private float gameOverOpacity;
     
-    final public static float PAUSED_OPACITY = 0.2f;
+    final private static float PAUSED_OPACITY = 0.2f;
     
     
-    /*  Constructor  */
-    
-    /**  */
+    /** New DrawSystem.  */
     public DrawSystem() {}
     
     
+    /*  Create  */
     @Override
     public void create()
     {
@@ -42,6 +44,7 @@ public class DrawSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Process  */
     @Override
     public void process(Entity entity)
     {
@@ -65,6 +68,7 @@ public class DrawSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Post Batch  */
     @Override
     public void postBatch()
     {
@@ -72,6 +76,7 @@ public class DrawSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Pre Batch  */
     @Override
     public void preBatch()
     {

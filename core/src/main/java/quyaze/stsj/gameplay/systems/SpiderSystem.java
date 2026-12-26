@@ -16,6 +16,9 @@ import quyaze.stsj.gameplay.GameplayCore;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 import quyaze.stsj.gameplay.GameplayState.Phase;
 
+/**
+ * {@link System} for {@link Spider Spiders}.
+*/
 public class SpiderSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
@@ -25,12 +28,13 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
     final private static float CHANCE = 8f;
     
     
-    /*  Constructor  */
-    
+    /** New SpiderSystem */
     public SpiderSystem() {}
     
     
-    @Override public void create()
+    /*  Create  */
+    @Override
+    public void create()
     {
         getWorld().getGState().eventNewPhase.connect(
             phase -> allowActiveWebs = (phase == Phase.ROUND)
@@ -38,6 +42,7 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Process  */
     @Override
     public void process(Entity entity)
     {
@@ -89,11 +94,13 @@ public class SpiderSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /*  Pre Batch  */
     @Override public void preBatch()
     {
         spiderNo = getWorld().getGCore().spiderDatamap.size;
     }
     
     
+    /*  Post Batch  */
     @Override public void postBatch() {}
 }

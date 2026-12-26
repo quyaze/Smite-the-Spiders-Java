@@ -31,11 +31,8 @@ public class Mobility
     */
     
     
-    /*  Constructors  */
-    
-    /** An idle Mobility. */
+    /** New idle Mobility. */
     public Mobility() {}
-    
     
     /** Set the speed, going right. */
     public Mobility(float speed)
@@ -44,7 +41,6 @@ public class Mobility
         applyDirection();
     }
     
-    
     /** Set the speed and relative direction. */
     public Mobility(float speed, Vector2 relative)
     {
@@ -52,14 +48,12 @@ public class Mobility
         setDirection(relative);
     }
     
-    
     /** Set the speed and relative direction. */
     public Mobility(float speed, float relativeX, float relativeY)
     {
         this.speed = speed;
         setDirection(relativeX, relativeY);
     }
-    
     
     /** Set the speed and an angle of direction in degrees. */
     public Mobility(float speed, float angleDeg)

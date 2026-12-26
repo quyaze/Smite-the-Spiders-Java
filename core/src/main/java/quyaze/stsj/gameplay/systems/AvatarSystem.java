@@ -12,18 +12,20 @@ import quyaze.stsj.core.worlds.GameplayWorld;
 import quyaze.stsj.gameplay.GameplayCore;
 import quyaze.stsj.gameplay.GameplayEngine.Entity;
 
+/**
+ * {@link System} for {@link Avatar Avatars}.
+*/
 public class AvatarSystem extends Service<GameplayWorld> implements System
 {
     /*  Fields  */
     private Vector2 screen = new Vector2();
     
     
-    /*  Constructor  */
-    
-    /**  */
+    /** New AvatarSystem. */
     public AvatarSystem() {}
     
     
+    /*  Process  */
     @Override
     public void process(Entity entity)
     {
@@ -50,17 +52,26 @@ public class AvatarSystem extends Service<GameplayWorld> implements System
     }
     
     
+    /**
+     * For
+     * {@link quyaze.stsj.gameplay.GameplayEngine#resize(int, int) GEngine.resize(...)}.
+     * @param width
+     * @param height
+    */
     public void resize(int width, int height)
     {
         screen.set(width, height);
     }
     
     
+    /*  Create  */
     @Override public void create() {}
     
     
+    /*  Post Batch  */
     @Override public void postBatch() {}
     
     
+    /*  Pre Batch  */
     @Override public void preBatch() {}
 }
