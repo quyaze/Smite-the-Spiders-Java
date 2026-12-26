@@ -103,6 +103,8 @@ public class GameplayEngine extends Service<GameplayWorld>
                 if ((entity.sysflags & flag) != 0) iter.process(entity);
             }
             
+            if (flag == SYSFLAG_DRAW) getWorld().getGCore().drawExternal();
+            
             iter.postBatch();
         }
         

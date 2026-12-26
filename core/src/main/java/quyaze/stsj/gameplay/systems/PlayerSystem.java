@@ -49,6 +49,10 @@ public class PlayerSystem extends Service<GameplayWorld> implements System
             );
             avatar.setWidth(avatar.getWidth() + dS / PLAYER_G_HIT_PHASE * 40);
             avatar.setHeight(avatar.getHeight() - dS / PLAYER_G_HIT_PHASE * 10);
+            
+            //  Workaround for player opacity twitch on game over
+            if (avatar.color.a == 0f) avatar.color.a = Float.NEGATIVE_INFINITY;
+            
             return;
         }
         else if (player.protection > 0f)

@@ -1,6 +1,8 @@
 package quyaze.stsj.gameplay;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.g2d.TextureAtlas.AtlasRegion;
 import com.badlogic.gdx.math.MathUtils;
@@ -28,6 +30,9 @@ public class GameplayCore extends Service<GameplayWorld>
     private Player playerComp;
     private boolean respawnSpiders;
     
+    private GlyphLayout subtitlePaused;
+    private Vector2 subtitlePos = new Vector2();
+    
     public IntMap<Player> playerDatamap         = new IntMap<>(4);
     public IntMap<Avatar> avatarDatamap         = new IntMap<>(32);
     public IntMap<Mobility> mobilityDatamap     = new IntMap<>(32);
@@ -54,13 +59,19 @@ public class GameplayCore extends Service<GameplayWorld>
     final public static float SPIDER_G_HIT_PHASE = 0.2f;
     final public static float PLAYER_G_HIT_PHASE = PLAYER_SPAWN_DELAY / 3;
     
-    final public static float PAUSED_OPACITY = 0.2f;
+    
+    /*  Constructor  */
+    public GameplayCore() {}
     
     
     @Override
     public void create()
     {
         GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
+        
+        subtitlePaused = getGameInstance().getGameText().generateGlyphRegular(
+            "Paused"
+        );
         
         collSolver.eventCollision.connect(
             event -> onCollision(event)
@@ -91,8 +102,8 @@ public class GameplayCore extends Service<GameplayWorld>
     
     public void show()
     {
-        GameplayEngine engine = getWorld().getGEngine();
-        GameplayState state = getWorld().getGState();
+        GameplayEngine engine              = getWorld().getGEngine();
+        GameplayState state                = getWorld().getGState();
         GameplayCollisionSolver collSolver = getWorld().getGCollisionSolver();
         
         engine.clear();
@@ -124,11 +135,17 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    public void resize(int width, int height)
+    {
+        subtitlePos.set(200f, 400f);
+    }
+    
+    
     private void spawnBackground()
     {
         Avatar avatar;
         
-        GameplayEngine engine = getWorld().getGEngine();
+        GameplayEngine engine  = getWorld().getGEngine();
         AtlasRegion background = getGameInstance().getAtlas().findRegion("bg");
         
         final char SYSFLAGS = (
@@ -150,7 +167,7 @@ public class GameplayCore extends Service<GameplayWorld>
     
     private void spawnPlayer()
     {
-        WorldTimer timer = getWorld().getWorldTimer();
+        WorldTimer timer      = getWorld().getWorldTimer();
         GameplayEngine engine = getWorld().getGEngine();
         TextureRegion texture = getGameInstance().getAtlas().findRegion("wizard");
         
@@ -210,10 +227,10 @@ public class GameplayCore extends Service<GameplayWorld>
     
     private void spawnSpiders()
     {
-        WorldTimer timer = getWorld().getWorldTimer();
-        GameplayEngine engine = getWorld().getGEngine();
+        WorldTimer timer        = getWorld().getWorldTimer();
+        GameplayEngine engine   = getWorld().getGEngine();
         ScreenViewport viewport = getGameInstance().getViewport();
-        TextureRegion texture = getGameInstance().getAtlas().findRegion("spider");
+        TextureRegion texture   = getGameInstance().getAtlas().findRegion("spider");
         
         final char SYSFLAGS = (
             FLAGS_AVATAR    |
@@ -334,7 +351,7 @@ public class GameplayCore extends Service<GameplayWorld>
     {
         GameplayEngine engine = getWorld().getGEngine();
         TextureRegion texture = getGameInstance().getAtlas().findRegion("web");
-        Avatar playerAvatar = avatarDatamap.get(playerEntity.getId());
+        Avatar playerAvatar   = avatarDatamap.get(playerEntity.getId());
         
         final char SYSFLAGS = (
             FLAGS_AVATAR    |
@@ -463,11 +480,15 @@ public class GameplayCore extends Service<GameplayWorld>
                     playerEntity.destroy();
                 }
             );
-            timer.new Timer(
-                PLAYER_G_HIT_PHASE + ((spiderDatamap.size > 0) ? GAME_OVER_PHASE : 0.2f),
-                0
-            ).onCompleted.once(
-                () -> getGameInstance().goToMainMenuWorld()
+            timer.new Timer(PLAYER_G_HIT_PHASE, 0).onCompleted.once(
+                () -> {
+                    timer.new Timer(
+                        (spiderDatamap.size > 0) ? GAME_OVER_PHASE : 0.2f,
+                        0
+                    ).onCompleted.once(
+                        () -> getGameInstance().goToMainMenuWorld()
+                    );
+                }
             );
         }
         else
@@ -512,6 +533,21 @@ public class GameplayCore extends Service<GameplayWorld>
         if (hasWeb && hasPlayer)         onGameplayHit(GameplayHit.WEB_HIT_PLAYER, event.entity);
         else if (hasSpider && hasPlayer) onGameplayHit(GameplayHit.SPIDER_HIT_PLAYER);
         else if (hasSpell && hasSpider)  onGameplayHit(GameplayHit.SPELL_HIT_SPIDER, event.entity, event.otherEntity);
+    }
+    
+    
+    public void drawExternal()
+    {
+        if (!getWorld().getGState().isPaused()) return;
+        
+        BitmapFont regularFont = getGameInstance().getGameText().regular;
+        
+        regularFont.draw(
+            getGameInstance().getBatch(),
+            subtitlePaused,
+            subtitlePos.x,
+            subtitlePos.y
+        );
     }
     
     
