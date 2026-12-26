@@ -463,6 +463,8 @@ public class GameplayCore extends Service<GameplayWorld>
     
     private void onHitPlayer()
     {
+        if (playerComp.isGameplayHit) return;
+        
         playerComp.protection = PLAYER_SPAWN_PHASE;
         
         WorldTimer timer = getWorld().getWorldTimer();
