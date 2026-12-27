@@ -73,8 +73,11 @@ def jpackageOS = [
       "--icon", file(logoPng).absolutePath
     ],
     instl: [
+      "--icon", file(logoPng).absolutePath,
       "--linux-shortcut",
-      "--linux-app-category", group
+      "--linux-app-category", group,
+      "--linux-deb-maintainer", "quyaze",
+      "--linux-package-name", "smite-the-spiders"
     ]
   ]
 ]
