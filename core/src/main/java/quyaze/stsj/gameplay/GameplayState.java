@@ -58,7 +58,7 @@ public class GameplayState extends Service<GameplayWorld>
     */
     public int loseLife()
     {
-        return lives--;
+        return --lives;
     }
     
     
