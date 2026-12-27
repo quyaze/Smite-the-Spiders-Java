@@ -108,6 +108,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** 'Show' pass. */
     public void show()
     {
         GameplayEngine engine              = getWorld().getGEngine();
@@ -125,6 +126,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** 'Hide' pass. */
     public void hide()
     {
         GameplayState state = getWorld().getGState();
@@ -143,12 +145,18 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /**
+     * 'Resize' pass
+     * @param width
+     * @param height
+    */
     public void resize(int width, int height)
     {
         subtitlePos.set(200f, 400f);
     }
     
     
+    /** Spawn the background entity. */
     private void spawnBackground()
     {
         Avatar avatar;
@@ -167,12 +175,12 @@ public class GameplayCore extends Service<GameplayWorld>
         );
         avatar.color.a = Float.POSITIVE_INFINITY;
         
-        
         final int id = engine.spawnEntity(SYSFLAGS, FLAGS_AVATAR).getId();
         avatarDatamap.put(id, avatar);
     }
     
     
+    /** Spawn a player entity. */
     private void spawnPlayer()
     {
         WorldTimer timer      = getWorld().getWorldTimer();
@@ -233,8 +241,11 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Spawn multiple spider entities. */
     private void spawnSpiders()
     {
+        if (spiderDatamap.size > 1) return;
+        
         WorldTimer timer        = getWorld().getWorldTimer();
         GameplayEngine engine   = getWorld().getGEngine();
         ScreenViewport viewport = getGameInstance().getViewport();
@@ -305,6 +316,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Spawn a spell entity. */
     public void spawnSpell()
     {
         GameplayEngine engine       = getWorld().getGEngine();
@@ -355,6 +367,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Spawn a web entity. */
     public void spawnWeb(Avatar spiderAvatar)
     {
         GameplayEngine engine = getWorld().getGEngine();
@@ -408,6 +421,12 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Gameplay logic for when objects hit each other, e.g. spell hit
+     * a spider.
+     * @param hit
+     * @param entities
+    */
     private void onGameplayHit(GameplayHit hit, Entity... entities)
     {
         WorldTimer timer = getWorld().getWorldTimer();
@@ -461,6 +480,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Logic upon the player being hit during gameplay. */
     private void onHitPlayer()
     {
         if (playerComp.isGameplayHit) return;
@@ -518,6 +538,10 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /**
+     * Listens to collision events for gameplay logic.
+     * @param event
+    */
     private void onCollision(EventCollision event)
     {
         Projectile projectile = projectileDatamap.get(event.entity.getId());
@@ -546,6 +570,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Manual drawing. */
     public void drawExternal()
     {
         if (!getWorld().getGState().isPaused()) return;
@@ -561,6 +586,7 @@ public class GameplayCore extends Service<GameplayWorld>
     }
     
     
+    /** Gameplay hit type. */
     private static enum GameplayHit
     {
         SPELL_HIT_SPIDER  (50),

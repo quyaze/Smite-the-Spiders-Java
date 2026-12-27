@@ -13,6 +13,13 @@
  * limitations under the License.
  */
 // Note, the above license and copyright applies to this file only.
+
+/*	quyaze 26 December 2026 2057 CST
+	Several modifications made to include arguments passed to LWJGL3
+	entry point. These modifications apply to the `startNewJvm(...)`
+	methods.
+*/
+
 package quyaze.stsj.lwjgl3;
 
 import com.badlogic.gdx.Version;
@@ -26,6 +33,7 @@ import org.lwjgl.system.macosx.ObjCRuntime;
 import java.io.File;
 import java.lang.management.ManagementFactory;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -79,7 +87,12 @@ public class StartupHelper {
 	 * @return whether a child JVM process was spawned or not.
 	 */
 	public static boolean startNewJvmIfRequired() {
-		return startNewJvmIfRequired(true);
+		return startNewJvmIfRequired(true, new String[0]);
+	}
+
+	/** @see {@link #startNewJvmIfRequired()} */
+	public static boolean startNewJvmIfRequired(String[] args) {
+		return startNewJvmIfRequired(true, args);
 	}
 
 	/**
@@ -102,8 +115,12 @@ public class StartupHelper {
 	 * @return whether a child JVM process was spawned or not.
 	 */
 	public static boolean startNewJvmIfRequired(boolean inheritIO) {
+		return startNewJvmIfRequired(inheritIO, new String[0]);
+	}
+
+	private static boolean startNewJvmIfRequired(boolean inheritIO, String[] args) {
 		String osName = System.getProperty("os.name").toLowerCase(Locale.ROOT);
-		if (osName.contains("mac")) return startNewJvm0(/*isMac =*/ true, inheritIO);
+		if (osName.contains("mac")) return startNewJvm0(/*isMac =*/ true, inheritIO, args);
 		if (osName.contains("windows")) {
 			// Here, we are trying to work around an issue with how LWJGL3 loads its extracted .dll files.
 			// By default, LWJGL3 extracts to the directory specified by "java.io.tmpdir": usually, the user's home.
@@ -125,7 +142,7 @@ public class StartupHelper {
 			System.setProperty("user.name", prevUser);
 			return false;
 		}
-		return startNewJvm0(/*isMac =*/ false, inheritIO);
+		return startNewJvm0(/*isMac =*/ false, inheritIO, args);
 	}
 
 	private static final String MAC_JRE_ERR_MSG = "A Java installation could not be found. If you are distributing this app with a bundled JRE, be sure to set the '-XstartOnFirstThread' argument manually!";
@@ -145,6 +162,10 @@ public class StartupHelper {
 	 * @return whether a child JVM process was spawned or not.
 	 */
 	public static boolean startNewJvm0(boolean isMac, boolean inheritIO) {
+		return startNewJvm0(isMac, inheritIO, new String[0]);
+	}
+
+	private static boolean startNewJvm0(boolean isMac, boolean inheritIO, String[] args) {
 		long processID = getProcessID(isMac);
 		if (!isMac) {
 			// No need to restart non-NVIDIA Linux
@@ -199,6 +220,7 @@ public class StartupHelper {
 			}
 		}
 		jvmArgs.add(mainClass);
+		jvmArgs.addAll(Arrays.asList(args));
 
 		try {
 			ProcessBuilder processBuilder = new ProcessBuilder(jvmArgs);
